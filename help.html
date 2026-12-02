@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<!-- Simple Synth — help.html. Copyright (C) 2026 Francisco Ruiz. GNU GPL v3 or later; see LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Simple Synth Manual</title>
+<style>
+:root {
+  --bg: #eef2f7; --panel: #ffffff; --fg: #141b26; --dim: #5c6b7f;
+  --bar: #1e293b; --barfg: #f8fafc; --line: #cbd5e1; --accent: #0284c7;
+  --code-bg: #e2e8f0; --mark: #fde68a; --note-bg: #e0f2fe;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b111d; --panel: #131c2c; --fg: #e6eef8; --dim: #8a9bb5;
+    --bar: #080d16; --barfg: #f1f5f9; --line: #263650; --accent: #38bdf8;
+    --code-bg: #1e293b; --mark: #854d0e; --note-bg: #0c2338;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+header {
+  background: var(--bar); color: var(--barfg); border-bottom: 1px solid var(--line);
+  padding: 8px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  position: sticky; top: 0; z-index: 20;
+}
+header a { color: var(--accent); text-decoration: none; font-weight: 600; white-space: nowrap; }
+header .title { font-weight: 700; color: var(--accent); white-space: nowrap; }
+header .grow { flex: 1; }
+#q {
+  font: inherit; font-size: 0.95em; padding: 6px 12px; width: min(22em, 100%);
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg);
+}
+#tocBtn { display: none; font: inherit; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--barfg); cursor: pointer; }
+.layout { display: grid; grid-template-columns: 17em minmax(0, 1fr); gap: 24px; max-width: 78em; margin: 0 auto; padding: 18px 16px 48px; }
+nav#toc {
+  position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 80px); overflow-y: auto;
+  font-size: 0.92em; padding-right: 8px;
+}
+nav#toc a { display: block; color: var(--fg); text-decoration: none; padding: 3px 10px; border-left: 3px solid transparent; border-radius: 0 6px 6px 0; }
+nav#toc a:hover { background: var(--code-bg); }
+nav#toc a.active { border-left-color: var(--accent); color: var(--accent); font-weight: 600; background: var(--code-bg); }
+nav#toc a.sub { padding-left: 24px; font-size: 0.93em; color: var(--dim); }
+nav#toc a.sub.active { color: var(--accent); }
+nav#toc a.hide { display: none; }
+#count { font-size: 0.85em; color: var(--dim); margin: 0 0 8px 10px; min-height: 1.2em; }
+main { min-width: 0; }
+section.card { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 10px; padding: 16px 22px; margin-bottom: 18px; }
+section.card.hide { display: none; }
+h1 { font-size: 1.6em; margin: 0 0 8px; color: var(--accent); }
+h2 { font-size: 1.2em; margin: 0 0 10px; color: var(--accent); }
+h3 { font-size: 1.02em; margin: 18px 0 6px; }
+h2, h3 { scroll-margin-top: 76px; }
+p { margin: 0 0 10px; }
+ul, ol { margin: 6px 0 12px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+code, kbd { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; font-family: inherit; }
+table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.94em; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+.note { background: var(--note-bg); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 8px 14px; margin: 12px 0; }
+.recipe { border-left: 3px solid var(--accent); padding-left: 14px; margin: 14px 0; }
+.recipe h3 { margin-top: 0; }
+mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1px; }
+mark.cur { outline: 2px solid var(--accent); background: var(--mark); }
+.try-btn { float: right; margin: 0 0 0.4em 1em; padding: 0.25em 0.9em; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.try-btn:hover { background: var(--accent); color: #fff; }
+#navBtns { display: none; gap: 2px; }
+#navBtns.on { display: inline-flex; }
+#navBtns button { padding: 0.2em 0.55em; }
+.empty { display: none; text-align: center; color: var(--dim); padding: 40px 0; }
+footer { text-align: center; color: var(--dim); font-size: 0.85em; margin-top: 24px; }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: 1fr; gap: 0; }
+  #tocBtn { display: inline-block; }
+  nav#toc { display: none; position: static; max-height: 50vh; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 16px; }
+  nav#toc.open { display: block; }
+}
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+*:hover { scrollbar-color: var(--accent) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); background-clip: content-box; }
+</style>
+</head>
+<body>
+<header>
+  <a href="./">&larr; Simple Synth</a>
+  <span class="title">User Manual</span>
+  <span class="grow"></span>
+  <button id="tocBtn" type="button">Contents</button>
+  <input id="q" type="search" placeholder="Search the manual  ( / )" autocomplete="off" aria-label="Search the manual">
+  <span id="navBtns"><button id="prevHit" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">&uarr;</button><button id="nextHit" type="button" title="Next match (Enter)" aria-label="Next match">&darr;</button></span>
+</header>
+
+<div class="layout">
+<nav id="toc" aria-label="Contents"><div id="count"></div></nav>
+<main id="main">
+
+<section class="card" id="welcome">
+  <h1>Simple Synth</h1>
+  <p>Simple Synth is a polyphonic synthesizer that runs entirely in your web browser and installs as an app that works offline. Every control does one clear, visible job, every edit can be undone, and your presets, custom waveforms and MIDI mappings stay on your device.</p>
+  <h3>Quick start</h3>
+  <ol>
+    <li><strong>Make a sound.</strong> Tap or click the piano at the bottom, or press <kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> on a computer keyboard. The first touch wakes up the audio, because browsers keep sound off until you interact with the page.</li>
+    <li><strong>Pick a sound.</strong> Tap the preset name in the top bar (it starts as <em>Warm Pad</em>) and choose another factory preset.</li>
+    <li><strong>Change a sound.</strong> Drag any slider, knob or fader in the four panels. Tap the number beside a control to reset it.</li>
+    <li><strong>Change how you play.</strong> Use the selector at the bottom left to switch between Piano, Ondes Martenot, Scale Bars, Chords + Lead and Fretboard.</li>
+    <li><strong>Save it.</strong> Preset name &rarr; type a name &rarr; <strong>Save</strong>.</li>
+  </ol>
+  <h3>Install and offline use</h3>
+  <p>Open the app in Chrome, Edge or Safari and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>. After the first visit it works with no connection (only the AI Preset Maker needs the internet). When you open it again with a connection, it checks for a newer version; if one exists, a bar appears at the bottom saying so. Tap it to update.</p>
+  <h3>The four panels</h3>
+  <table>
+    <thead><tr><th>Panel</th><th>Contains</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Oscillators</strong></td><td>Two oscillators, FM, noise, drawbars, waveform extractor</td></tr>
+      <tr><td><strong>Filter &amp; Envelopes</strong></td><td>Filter, amplitude envelope, filter envelope</td></tr>
+      <tr><td><strong>Voice, Dynamics &amp; LFO</strong></td><td>Poly/Mono, glide, transpose, velocity response, LFO</td></tr>
+      <tr><td><strong>Effects</strong></td><td>Tone, amp drive, two Mod FX slots, stereo width, delay, reverb</td></tr>
+      <tr><td><strong>Output</strong> (the strip under the top bar)</td><td>Compressor, pan, master volume. It stays in view while you scroll, so you can always reach it</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card" id="controls">
+  <h2>Using the Controls</h2>
+  <ul>
+    <li><strong>Sliders:</strong> drag the handle, or tap the track.</li>
+    <li><strong>Knobs</strong> (Cutoff, Resonance, Env, LFO, Tone): drag up to turn up, down to turn down.</li>
+    <li><strong>Vertical faders</strong> (envelopes): drag up or down.</li>
+    <li><strong>Reset to default:</strong> tap the blue number beside a control, or double-click it (double-tap on touch screens).</li>
+    <li><strong>Dice:</strong> the dice button on a card picks random settings for that card, within limits that always give a usable sound. It is a quick way to find a starting point for your own preset; Undo takes back a roll you don't like.</li>
+    <li><strong>Undo / Redo:</strong> the <code>&#8630;</code> and <code>&#8631;</code> buttons step through your last 50 changes. One drag of a slider counts as one step.</li>
+    <li><strong>Text size and theme:</strong> the <code>Aa</code> button.</li>
+  </ul>
+</section>
+
+<section class="card" id="topbar">
+  <h2>The Top Bar</h2>
+  <table>
+    <thead><tr><th>Control</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Scope &amp; CLIP</strong> (Output strip)</td><td>Shows the output waveform. <strong>CLIP</strong> lights red when the always-on safety limiter is catching loud peaks. If it lights often, lower <em>Volume</em> or reduce notes.</td></tr>
+      <tr><td><strong>Load</strong> (Output strip)</td><td>An estimate of how busy the app is (browsers don't report CPU use directly; Chrome also reports the audio engine's load). Orange above 35%, red above 70%. If it stays high, turn off effects you don't need (reverb is the costliest, especially with a long Reverb Time) or lower Max voices. Effects that are off cost nothing, and after a few seconds of silence the effect tails rest until the next note.</td></tr>
+      <tr><td><strong>Preset name</strong></td><td>Opens the Presets dialog (see <a href="#presets">Presets</a>).</td></tr>
+      <tr><td><strong>SF2 / Samples</strong></td><td>SoundFont banks and your own recorded samples (see <a href="#soundfonts">SoundFonts</a>).</td></tr>
+      <tr><td><strong>MIDI</strong></td><td>Choose the MIDI input, channel and pitch-bend range. The dot is green when a device is connected and blinks when messages arrive.</td></tr>
+      <tr><td><strong>Learn</strong></td><td>MIDI Learn: tap a control, then move a hardware knob to bind them.</td></tr>
+      <tr><td><strong>Keys</strong></td><td>Shows or hides the whole playing area at the bottom.</td></tr>
+      <tr><td><strong>&#9679; Rec</strong></td><td>Records your playing as audio and MIDI (see <a href="#recording">Recording</a>).</td></tr>
+      <tr><td><strong>&#9654; MIDI</strong></td><td>Plays a <code>.mid</code> file through the current sound.</td></tr>
+      <tr><td><strong>AI</strong></td><td>The optional AI Preset Maker (see <a href="#ai">AI Preset Maker</a>).</td></tr>
+      <tr><td><strong>&#8630; &#8631;</strong></td><td>Undo and redo.</td></tr>
+      <tr><td><strong>Aa</strong></td><td>Theme (dark or light), text size, and maximum voices (8, 16, 24 or 32).</td></tr>
+      <tr><td><strong>&#9974;</strong></td><td>Full screen (not shown where the browser doesn't allow it).</td></tr>
+      <tr><td><strong>! Panic</strong></td><td>Silences every note and releases a stuck sustain pedal. Also stops MIDI file playback. <kbd>Esc</kbd> does the same.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card" id="playing">
+  <h2>Playing: Touch, Computer Keyboard and MIDI</h2>
+  <ul>
+    <li><strong>Touch and mouse:</strong> the playing surfaces are multi-touch, so you can play chords with several fingers. Slide a finger across keys to play a run.</li>
+    <li><strong>Computer keyboard:</strong> <kbd>Z S X D C V G B H N J M</kbd> play the octave starting at the bottom note of the range (a piano-style layout: the letters <kbd>S D G H J</kbd> are the black keys). <kbd>Q 2 W 3 E R 5 T 6 Y 7 U I</kbd> play the octave above, ending on one more C. The <strong>&minus; Oct / + Oct</strong> buttons move both octaves.</li>
+    <li><strong>MIDI keyboards and controllers:</strong> connect by USB or Bluetooth. This needs Chrome or Edge on a computer or Android device; Safari doesn't offer Web MIDI. Notes, velocity, pitch bend, the sustain pedal (CC 64) and mod wheel (CC 1) work automatically. On a computer, MIDI also needs the page served over HTTPS or localhost, not opened as a file.</li>
+    <li><strong>Mod wheel:</strong> adds to the LFO's Depth, so the LFO needs a Target other than Off.</li>
+    <li><strong>Sustain pedal:</strong> holds notes after you release them.</li>
+  </ul>
+</section>
+
+<section class="card" id="surfaces">
+  <h2>Playing Surfaces</h2>
+  <p>The selector at the bottom left groups the surfaces as <strong>Keyboards</strong> (Piano, Ondes Martenot), <strong>Melody &amp; chords</strong> (Scale Bars, Chords + Lead) and <strong>Strings</strong> (Fretboard). Controls beside it change with the surface:</p>
+  <ul>
+    <li><strong>&minus; Oct / + Oct</strong> shift the range up or down.</li>
+    <li><strong>Chord display:</strong> the box next to the surface menu names the chord you are playing on the keys, the computer keyboard or a MIDI keyboard, such as <code>C</code>, <code>Am7</code> or <code>C/E</code> for an inversion; a single key shows its note. With the arpeggiator on it names the chord the arpeggio plays, so one key shows its whole chord. Notes that are not a known chord are listed by name. (The Ondes and the Fretboard don&rsquo;t use it.)</li>
+    <li><strong>&minus; / +</strong> zoom: more or fewer octaves (or, on Chords + Lead, a longer or shorter lead strip).</li>
+    <li><strong>Tall</strong> hides the four panels and makes the surface fill the screen. Tap it again to come back.</li>
+    <li><strong>Lefty</strong> gives a left-handed layout by swapping the two halves of each surface. Chords + Lead puts the lead strip on the left and the chords or hex lattice on the right; the Ondes Touche moves to the right; the Fretboard becomes a left-handed neck, with the nut and open strings on the right and the strum or bow column on the left. Pitch still rises from left to right everywhere except two just-for-fun cases: the <strong>Piano</strong> and the <strong>sideways Scale Bars</strong> run in reverse. On the Piano, a MIDI keyboard is mirrored to match: the key you press sounds the note that sits where that key would be on a reversed keyboard (the mirror is around a D or G&sharp;, which keeps white and black keys in place). The computer-keyboard keys are not mirrored.</li>
+  </ul>
+
+  <h3 class="t">Piano</h3>
+  <p>A full-width keyboard, normally C2 to C7 on a wide screen. In <strong>Tall</strong> mode the <strong>2 Manuals / 3 Manuals</strong> button stacks keyboards one octave apart, like an organ, so each hand has its own row.</p>
+
+  <h3 class="t">Ondes Martenot</h3>
+  <p>A surface modeled on the 1928 electronic instrument, played with both hands:</p>
+  <ul>
+    <li><strong>Right hand: the ribbon.</strong> A continuous chromatic strip with piano keys drawn above it as landmarks. Touch to start a note and slide to glide smoothly between pitches, with no steps. Lines mark the notes, and C is stronger than the others.</li>
+    <li><strong>Keyboard (Tall mode).</strong> In Tall mode the strip above the ribbon becomes a playable keyboard with one key per ribbon note, so the two line up exactly. It plays one note at a time, like the real instrument: the newest key sounds, and letting it go returns to a key still held. Hold a key and move your finger sideways to shift the whole keyboard and bend the note by up to a semitone, the real keyboard's lateral vibrato. As with the ribbon, the keys sound only while the Touche is pressed, and the Touche sets their loudness and attack. Touching the ribbon stops the keys, and the other way round. Set the range with the octave buttons, up to 6 octaves (73 keys).</li>
+    <li><strong>Left hand: the Touche (&ldquo;intensity key&rdquo;).</strong> Loudness belongs to the Touche. Press low and slide up to swell from silence; tap high for a sharp attack. Release for silence.</li>
+  </ul>
+  <div class="note">While this surface is showing, <strong>nothing sounds until the Touche is pressed</strong>: not the ribbon, not the keys, and not notes from a MIDI keyboard or a MIDI file. That is how the real instrument behaves. Switch to another surface for normal playing.</div>
+  <p>Four factory presets suit it: <em>Ondes &mdash; Principal, M&eacute;tallique, Palme</em> and <em>Souffle</em>, named after the instrument's speakers (the <em>diffuseurs</em>). They are mono with legato and a little glide.</p>
+
+  <h3 class="t">Scale Bars</h3>
+  <p>Vertical bars from low (left) to high (right), locked to a key and scale, so every note you touch sounds right. Root notes are highlighted.</p>
+  <ul>
+    <li><strong>Key and Scale:</strong> twelve keys and nine scales (Major, Natural Minor, Major and Minor Pentatonic, Blues, Dorian, Mixolydian, Harmonic Minor, Chromatic), plus <strong>Custom</strong>: type the notes as semitones above the key note, 0 to 11, in the <em>Notes</em> box that appears (<code>0 2 3 5 7 8 11</code> is harmonic minor; the starting example, <code>0 1 4 5 7 8 10</code>, is the Spanish-sounding Phrygian dominant). A seven-note custom scale also drives the chord pads and the arpeggiator's degrees; other sizes use major or minor chords.</li>
+    <li><strong>Slide off:</strong> each bar plays its own note; sliding across steps from note to note.</li>
+    <li><strong>Slide on:</strong> pitch glides continuously like a theremin, with a gold line showing your finger position.</li>
+    <li><strong>Bars: Sideways / Stacked:</strong> lays the bars horizontally or vertically.</li>
+    <li><strong>Y-Axis</strong> is what moving your finger up and down along a bar does: <code>Filter</code> (brightness), <code>Volume</code> (swells), <code>Pitch Bend</code> (up to about two semitones, relative to where you first touched, for vibrato), <code>Pan</code> (low is full left, high is full right; each bar keeps its own pan while others are touched) or <code>Off</code>.</li>
+  </ul>
+
+  <h3 class="t">Chords + Lead</h3>
+  <p>Chord pads on the left and a lead strip on the right, both in the same key and scale. The pads are arranged by harmonic closeness:</p>
+  <table>
+    <tbody>
+      <tr><td>Top row</td><td><code>IV</code> &nbsp; <code>I</code> &nbsp; <code>V</code> &nbsp; <code>vi</code></td></tr>
+      <tr><td>Bottom row</td><td><code>ii</code> &nbsp; <code>iii</code> &nbsp; <code>vii&deg;</code> &nbsp; <code>Isus / I7</code></td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Each chord is played in the inversion closest to the tonic chord, so moving between neighboring pads changes as few notes as possible (in C, the G pad plays B-D-G and the F pad C-F-A).</li>
+    <li>Each pad has two halves. The <strong>top half</strong> plays the triad. The <strong>bottom half</strong> plays a seventh chord. On <code>ii</code>, <code>iii</code> and <code>vi</code> the bottom half is the secondary dominant (D7, E7 and A7 in C major) so you can steer to a neighboring chord. The last pad is Csus4 on top and C7 below.</li>
+    <li>Slide from one pad to another without lifting to change chords smoothly.</li>
+    <li>Scales with fewer than seven notes use major (pentatonic) or minor (minor pentatonic, blues) chords.</li>
+    <li><strong>Chords</strong> slider: chord volume relative to your lead playing.</li>
+    <li><strong>Lead strip:</strong> works like Scale Bars. It starts at <strong>two octaves</strong>. Use <strong>&minus; / +</strong> to show from one to five.</li>
+    <li>When a chord is held, the lead strip outlines the notes that belong to it.</li>
+    <li><strong>Chords sound</strong> gives the chord pads their own voice, on top of your patch, so chords and lead can sound different: <em>Same as lead</em>, <em>Soft pad</em> (an electronic pad that swells in and out), <em>Soft strings</em> (a gentler swell, like a string section), <em>Pluck</em> (a short stab), <em>Organ</em> (a steady, plain tone) and <em>Bright</em> (your sound with much more brightness). With the arpeggiator on, the slow swells automatically shorten to fit the tempo, so every note of the arpeggio is heard. The lead and the Pedal always use your patch.</li>
+    <li><strong>Lead: Auto</strong> (the button next to Pads): the lead strip shows only the notes of the chord you play, side by side with no gaps, so every bar fits the chord. The number of bars stays the same from chord to chord (a 7th chord adds one note per octave), and notes shared by two chords stay in the same bar when the chord changes. It keeps the last chord after you let go of the pad. A finger left on the lead strip during a chord change glides to the note now under it, on the same voice, with no new attack. <strong>Lead: Scale</strong> shows the whole scale, as before.</li>
+    <li><strong>Pedal (Tall mode):</strong> a row of bass bars under the lead strip, like organ pedals: one octave of the scale, starting two octaves below the lead strip's lowest note (never lower than C1). Hold one under a chord, for example the <code>G</code> bar below the <code>V</code> pad. Each bar just sounds a steady low note while held, with no Y-axis and no arpeggiator. Slide along the bars to change the note. With <strong>Bars: Stacked</strong> the pedal becomes a column right beside the lead strip, with the same pitch direction. In Lefty the pedal column sits at the far left, and the pitch is never reversed.</li>
+  </ul>
+
+  <h3 class="t">Pads: Hex (Navichord-style)</h3>
+  <p>The <strong>Pads: Chords / Pads: Hex</strong> button swaps the chord pads for a lattice of notes in five rows. Moving right along a row goes up a fifth; moving up and to the right goes up a major third, and up and to the left a minor third. So every small triangle of three neighboring circles is a major or minor triad. Each triangle is outlined and labeled with its chord (C, Am and so on), so the space between the circles is a visible pad. In the short layout the lattice has three rows instead of five, which makes every triangle big enough for a finger; Tall mode shows all five. Tap a circle to play one note. Tap inside a triangle, between its circles, to play that triad. For a seventh chord, hold a triangle with one finger and add a circle with another: for C7, hold the C-E-G triangle and touch the B&flat; that sits next to the G (B&flat; is a minor third above G). The tonic is the circle outlined in the accent color.</p>
+
+  <h3 class="t">Arpeggiator</h3>
+  <p>The arpeggiator lives on the main page, in the <strong>Voice, Dynamics &amp; LFO</strong> card, because it works with every surface that plays plain notes (Piano, Scale Bars, Chords + Lead) and with a <strong>MIDI keyboard</strong>. It does not apply to the Ondes ribbon or the Fretboard, and the Lead strip of Chords + Lead stays a normal melody line. Choose a <strong>Pattern</strong> to turn it on; the other controls then appear.</p>
+  <p><strong>No key needed.</strong> The arpeggiator works out the chord from the keys you hold, so with the Piano or a MIDI keyboard you don't have to set a key:</p>
+  <ul>
+    <li><strong>One key</strong> plays its major chord. (The <strong>One note</strong> menu can change this; see below.)</li>
+    <li><strong>Two keys</strong> are read by their interval, with the lower key as the root. From C: E&flat; gives C minor, E gives C major, F gives Csus4, F&sharp; gives C diminished, G a power chord (C-G-C), A&flat; gives A&flat; major over C, A gives C6, B&flat; gives C7, and B gives Cmaj7. Any other interval plays the major chord on the lower key.</li>
+    <li><strong>Three or more keys</strong> are played as held. The arpeggiator recognizes common chords in any inversion, so with E-G-C held, degree 1 is still C.</li>
+  </ul>
+  <p><strong>One note</strong> chooses what a single key plays: <em>Major chord</em> (the default), <em>Just itself</em>, or the chord of the current Key and Scale built on it: <em>Chord in key</em> or <em>7th chord in key</em>. With C major, holding D then plays D-F-A, and holding B gives B-D-F. Only the in-key choices use the Key and Scale selectors, which appear in the arpeggiator block when you pick one. In those modes two or more held keys are played exactly as held.</p>
+  <p><strong>Chord pads</strong> (Chords + Lead and the Fretboard chord strips) already know their chord, so they always follow the Play Key. Slide between pads and the rhythm continues without a break.</p>
+  <p><strong>Tempo on the surface.</strong> While the arpeggiator is on, a <strong>Tempo</strong> slider also appears in the bar above the playing surface, so you can change it with the surface in Tall mode.</p>
+  <p><strong>Tap tempo.</strong> Each Tempo slider has a <strong>Tap</strong> button. Tap it a few times in rhythm with the music and the tempo follows (the average of the last few taps). After a pause of two seconds the next tap starts a new count.</p>
+  <p><strong>Seventh chords.</strong> A seventh only joins the arpeggio when it is in the chord: hold it (or two keys a seventh apart), touch a pad's bottom half, or set One note to 7th chord in key. It <em>replaces</em> a root step of the pattern instead of adding a step, so the rhythm and length never change. <strong>Up</strong>, <strong>Down</strong> and <strong>Up &amp; down</strong> keep their length too: Up plays root, third, fifth and octave, and on a seventh chord the 7th takes the octave's place, so it is four steps either way (Up &amp; down is six). On chord pads the arpeggio uses the pad's own voicing, so the notes stay close to those of the neighboring chords.</p>
+  <p><strong>Reading a pattern.</strong> Patterns are written in degrees counted up from the chord's root, so <code>1-3-5</code> is root, third, fifth, and <code>8</code> is the octave. <code>7</code> is the chord's own seventh, or the octave when the chord has none. <code>2</code>, <code>4</code> and <code>6</code> are the notes in between: from the Key's scale with the in-key choices, and otherwise from the scale that suits the chord (major for a major chord, Dorian for minor, Mixolydian for a 7th). So <code>1-2-3-4-5</code> is a scale run. A <code>b</code> or <code>#</code> after a degree counts from the major scale on the root, so <code>7b</code> always plays the dominant seventh (B&flat; on C), even on a plain major chord.</p>
+  <p><strong>Strum (spread)</strong> is a pattern choice that works on the chord pads only: each chord you touch sounds its notes from low to high a few milliseconds apart, like a guitar downstroke, and then rings while you hold it. Slide to another pad for a new strum.</p>
+  <ul>
+    <li><strong>Patterns:</strong> <em>Up</em>, <em>Down</em> and <em>Up &amp; down</em> (these follow however many notes the chord has, so a seventh chord gets four), <em>Alberti</em> (1-5-3-5), <em>Root &amp; fifth</em>, <em>Root &amp; octave</em>, <em>Random</em>, and <strong>Custom&hellip;</strong>.</li>
+    <li><strong>Custom:</strong> type your own steps in the box, separated by dashes, spaces or commas (or with no separators at all, one digit per step): <code>1-1-2</code>, <code>1-3-5-8-5-3</code>. Add <code>b</code> or <code>#</code> after a number to flatten or sharpen it: <code>7b</code> is the flat seventh, so <code>1-3-5-7b</code> is a dominant seventh chord, and <code>3b</code> a minor third. A dot after a number moves it down an octave and an apostrophe up one, so <code>5.</code> is the fifth below the root and <code>1'</code> the root an octave up; that is how you play inversions and notes below the root, for example <code>5.-1-3-5-3-1</code> or the first inversion <code>3-5-1'</code>. Use <code>0</code> or <code>r</code> for a rest: <code>1-0-5-0</code>. The box turns red while the pattern cannot be read, and the last good pattern keeps playing.</li>
+    <li><strong>BPM:</strong> 40 to 240, eighth notes. Double-click the slider to return to 120.</li>
+    <li>Changing chords while holding keeps the rhythm unbroken. Steps are placed on the audio clock a fraction of a second ahead, so the beat stays steady even if the device is busy.</li>
+  </ul>
+
+  <h3 class="t">Fretboard</h3>
+  <p>A neck with an open string plus twelve frets for each string, laid out like a guitar with the highest string at the top.</p>
+  <ul>
+    <li><strong>Tunings:</strong> Guitar (E-A-D-G-B-E), Ukulele (high G, or low G), Violin/Mandolin (G-D-A-E), all fourths, or <strong>Tune&hellip;</strong> to set the number of strings (4 to 6) and each open note yourself. This allows re-entrant tunings such as a five-string banjo.</li>
+    <li><strong>Frets:</strong> the <strong>&minus; / +</strong> buttons set how many frets the neck shows (4 to 15). Fewer frets make each one wider, which helps on small screens.</li>
+    <li><strong>Neck height:</strong> in Strum and Bow, the <strong>&minus; Neck / + Neck</strong> buttons (where the octave buttons are on other surfaces) trade height between the strings and the pads. The label shows the neck&rsquo;s share of the height.</li>
+    <li><strong>Strumming:</strong> a sweep can begin anywhere at the height of the pads, even far to the left or right of them.</li>
+    <li><strong>Playing:</strong> touch a fret to sound that note. Slide along a string to move, or across strings to jump.</li>
+    <li><strong>Slide on:</strong> sliding along a string glides in pitch continuously, like a slide guitar or fretless instrument.</li>
+    <li><strong>Play:</strong> a selector with three ways to play the strings. <strong>Fingered</strong> sounds a note when you touch a fret. <strong>Strum</strong> makes fretting silent: hold notes or chord shapes on the neck with one hand and pluck or brush across the string pads underneath with the other. The pads run from the bass string on the left to the treble on the right (reversed with Lefty). Touching lower on a pad plays louder. Strings keep ringing after your finger leaves their pad, and you can brush quickly: every string your finger crosses sounds. Pad labels show the note each string will sound.</li>
+    <li><strong>Fretting in Strum and Bow:</strong> a string with no finger on it plays open. Touching the nut (the cell marked &#x2715;) mutes that string, even when strummed. With several fingers on one string, the highest fret sounds; lift it and the next one down sounds, so <strong>hammer-ons and pull-offs</strong> change a ringing string's note. The dashed <strong>bar row</strong> above the first string frets every string at once, for barre chords; its &#x2715; mutes all strings.</li>
+    <li><strong>Chord strips:</strong> outside Tall mode there is no room for a neck, so Strum and Bow show chord strips instead (triads on top, seventh chords below, in the current key). Hold a strip with one hand and strum or bow with the other; the app picks a guitar-like fingering for your tuning and mutes low strings below the chord's root. Use Tall for the full neck.</li>
+    <li><strong>Bending:</strong> in Fingered and Strum modes, push a fingered note up or down across its string to bend the pitch up, as on a guitar (up to about a tone and a half). Move well past the neighboring string to switch strings instead.</li>
+    <li><strong>Bow:</strong> for violin, viola, cello or viola da gamba. Put a finger on the neck to choose a note, and slide or wobble it a little for <strong>vibrato</strong>. With the other hand, bow sideways on a string's pad under the neck: <strong>the faster you move, the louder it sounds (a slow bow is soft), and it is silent while you hold still</strong>. Reverse direction for the next bow stroke. The bow stays on the string you started on; touch another pad (or two at once) for other strings. Like the Ondes, this mode mutes other input, such as a MIDI keyboard. The <em>Violin (Bow)</em> and <em>Cello (Bow)</em> presets suit it.</li>
+  </ul>
+</section>
+
+<section class="card" id="oscillators">
+  <h2>Oscillators, FM, Drawbars and the Extractor</h2>
+  <ul>
+    <li><strong>Osc 1 Wave:</strong> Sine, Triangle, Saw, Square, the <strong>colored waves</strong> described below, <strong>Pluck (KS)</strong> (a plucked-string model: a burst of noise rings in a tuned loop, and the filter's Cutoff controls how quickly the string darkens), or <strong>Custom</strong> (a waveform from Drawbars or Extract).</li>
+    <li><strong>Osc 2 Wave:</strong> the same, without Pluck.</li>
+    <li><strong>Colored waves:</strong> <strong>Pulse 25%</strong> and <strong>Pulse 12%</strong> are square waves with a narrow pulse, thinner and more nasal than a square; they are classic for synth basses and reedy leads. <strong>Supersaw</strong> is a stack of five slightly detuned saws in one oscillator, for the wide, shimmering sound of trance pads and leads (it uses more processor power, so lower Max voices if the sound crackles). <strong>Vowel Ah / Ee / Oo</strong> are waveforms with the spectrum of a sung vowel, for choir and voice-like sounds. Their vowel color is fixed to a voice around D3, so it shifts up and down with the pitch you play; they work best in the low and middle range.</li>
+    <li><strong>Octave</strong> shifts an oscillator by octaves (&minus;2 to +2). <strong>Detune</strong> shifts it in cents (hundredths of a semitone) up to &plusmn;50. Two saw oscillators detuned a few cents apart give the thick sound of a pad.</li>
+    <li><strong>Level</strong> sets each oscillator's loudness in the mix.</li>
+    <li><strong>FM Depth:</strong> Osc 2 modulates Osc 1's pitch very fast, which adds overtones. For pure FM, set <strong>Osc 2 Level</strong> to 0% so you hear only Osc 1 being modulated.</li>
+    <li><strong>FM Ratio</strong> (0.5&times; to 8&times;): the modulator's pitch relative to Osc 1. Whole numbers (1&times;, 2&times;) give harmonic tones such as electric pianos and brass. Fractions (3.5&times;) give bells and chimes. While FM Depth is above zero, Osc 2's own Octave and Detune are replaced by this ratio.</li>
+    <li><strong>Noise:</strong> adds white noise for breath and percussive attack.</li>
+  </ul>
+  <h3>Drawbars</h3>
+  <p>Opens a console of ten organ drawbars, numbered in organ footage: <code>8'</code> (the fundamental), <code>4'</code> (an octave up), <code>2&#8532;'</code>, <code>2'</code>, <code>1&#8535;'</code>, <code>1&#8531;'</code>, <code>1'</code>, <code>&#8536;'</code>, <code>&#8532;'</code> and <code>&frac12;'</code>. Each runs 0 to 8 and adds one harmonic. Play while you drag to hear the change; the waveform picture updates live. Presets: Church, Jazz, Gospel, Full, Flute, Reed, Clear. <strong>Done</strong> loads the result into the oscillator as a Custom wave.</p>
+  <h3>Extract (single-cycle sampler)</h3>
+  <p>Turns a piece of a recording into an oscillator waveform. Choose an audio file (<code>.wav</code>, <code>.mp3</code>, <code>.ogg</code>, <code>.m4a</code>), then tap or drag on the top picture to choose a spot. The app finds one clean cycle of the sound there, shows it in the lower picture and converts it into up to 64 harmonics. <strong>Preview (C4)</strong> plays it; <strong>Use Wave</strong> loads it. Custom waves are saved inside your presets.</p>
+  <div class="note"><strong>Choosing a good spot:</strong> pick a steady, loud part of the sound, after the initial attack and before the decay. A single clear note works best; chords and noisy sounds don't reduce to one cycle. If the app says the signal is too quiet, move the cursor.</div>
+</section>
+
+<section class="card" id="filter">
+  <h2>Filter and Envelopes</h2>
+  <ul>
+    <li><strong>Type:</strong> Low-pass lets low frequencies through and cuts highs, making the sound mellower. High-pass does the reverse. Band-pass keeps a band in the middle for a nasal, hollow tone. Notch removes a band instead, for a thin, phasey sound as it sweeps.</li>
+    <li><strong>Slope:</strong> 12 dB is a gentle filter; 24 dB is twice as steep, so the cutoff is sharper and the sound more clearly filtered.</li>
+    <li><strong>Cutoff:</strong> where the filter starts cutting (40 Hz to 18 kHz).</li>
+    <li><strong>Res</strong> (resonance): emphasizes the frequencies at the cutoff. High settings sound squelchy or whistling.</li>
+    <li><strong>Env:</strong> how far the filter envelope pushes the cutoff above (or, if negative, below) its setting.</li>
+  </ul>
+  <h3>Envelopes: A D S R</h3>
+  <p>An envelope describes how something changes from the moment you press a key until you release it:</p>
+  <ul>
+    <li><strong>A (Attack):</strong> time to rise from silence to full. Short is percussive; long is a swell.</li>
+    <li><strong>D (Decay):</strong> time to fall from the peak to the sustain level.</li>
+    <li><strong>S (Sustain):</strong> the level held while the key is down. This is a level, not a time.</li>
+    <li><strong>R (Release):</strong> time to fade out after the key is released.</li>
+  </ul>
+  <p>The <strong>Amp Envelope</strong> controls loudness. The <strong>Filter Envelope</strong> controls the cutoff in the same way, independently, which is what makes brass swell, plucks darken and basses &ldquo;wow.&rdquo;</p>
+</section>
+
+<section class="card" id="voice">
+  <h2>Voice, Velocity and LFO</h2>
+  <ul>
+    <li><strong>Mode:</strong> <code>Poly</code> plays chords. <code>Mono</code> plays one note at a time; when notes overlap, the newest wins, and releasing it returns to the one still held.</li>
+    <li><strong>Legato</strong> (Mono): overlapping notes slide to the new pitch without restarting the envelopes, like a single-voice wind or string instrument.</li>
+    <li><strong>Glide:</strong> time for pitch to slide between notes (0 to 1 s).</li>
+    <li><strong>Octave and Semitone:</strong> transpose everything you play, which is useful for playing a song in an easier key.</li>
+    <li><strong>Velocity</strong> (on/off): when on, playing harder (or a higher touch position) changes <strong>Volume</strong>, <strong>Filter</strong> brightness and <strong>Attack</strong> speed, each by the amount you set. Turn it off for organ-style fixed loudness; your slider values are kept.</li>
+  </ul>
+  <h3>LFO</h3>
+  <p>A low-frequency oscillator is a slow wobble. <strong>Target</strong> chooses what it wobbles: <code>Pitch</code> (vibrato), <code>Filter</code> (a wah-like sweep) or <code>Volume</code> (tremolo), <code>FM Depth</code> (the Osc 2 FM amount, so the timbre wobbles; needs FM above zero) or <code>Pan</code> (auto-pan across the stereo field); <code>Off</code> disables it. <strong>Shape</strong> is the wobble's waveform, <strong>Rate</strong> its speed (0.1 to 20 Hz) <strong>Depth</strong> its amount, and <strong>Fade-in</strong> how long it takes to build up after the first note (0 means immediately), which gives vibrato that arrives late, as a violinist's does.</p>
+</section>
+
+<section class="card" id="effects">
+  <h2>Effects and Output</h2>
+  <p>The signal passes through these in order: Tone, Amp, Mod FX 1, Mod FX 2, Stereo Width, Delay, Reverb, Comp, Pan, Volume, safety limiter.</p>
+  <ul>
+    <li><strong>Bass and Treble:</strong> boost or cut the low end (below 180 Hz) and the high end (above 3.5 kHz) by up to 12 dB.</li>
+    <li><strong>Drive:</strong> the vintage amplifier. It adds warmth, then grit, and rolls off the top end like a speaker cabinet.</li>
+    <li><strong>Mod FX 1 and Mod FX 2:</strong> two modulation effects in a row, the second after the first (a chorus into a phaser, say; leave Mod FX 2 on Off if you don't need it). Each can be <code>Chorus</code> (thickening), <code>Phaser</code> and <code>Flanger</code> (sweeping), <code>Rotary (Leslie)</code>, <code>Tremolo</code> (the volume swells and fades regularly), <code>Stereo Tremolo</code> (the left and right sides swell in opposite phase, so the sound seems to swing from side to side; best on headphones or two speakers), or <code>Ring Modulator</code> (multiplies the sound by a tone, which turns it metallic and bell-like: low carriers give a tremolo-like growl, high ones clangorous, inharmonic overtones). <em>Rate</em> sets the speed and <em>Amount</em> the depth (for the tremolos, Amount is how deep the volume dips); for the ring modulator, Rate sets the carrier frequency (shown in Hz) and Amount the dry/wet mix. In Rotary mode a <strong>Slow / Fast</strong> button appears; the virtual speaker takes about two seconds to spin up or down, like the real one.</li>
+    <li><strong>Stereo Width:</strong> widens the sound while keeping bass in the center. It sums cleanly to mono, so nothing disappears on a mono speaker.</li>
+    <li><strong>Delay:</strong> an echo. <em>Delay</em> is the amount and <em>Time</em> the gap between echoes (50 ms to 1 s).</li>
+    <li><strong>Reverb:</strong> <em>Mix</em> is the amount. <em>Type</em> chooses the room (Room, Hall, Plate, Cathedral). <em>Time</em> is how long the reverb lasts (0.3 to 10 s). Changing the type or time rebuilds the reverb, which takes a moment.</li>
+    <li><strong>Comp</strong> (compressor): one knob that evens out loud and soft notes, adding punch and sustain.</li>
+    <li><strong>Pan:</strong> balance between the left and right speakers (double-click to center). It comes last in the chain, after the effects, and moves the whole sound.</li>
+    <li><strong>Volume:</strong> master level, up to 200%. The limiter prevents distortion, but if CLIP lights often, turn it down.</li>
+  </ul>
+</section>
+
+<section class="card" id="soundfonts">
+  <h2>SoundFonts and Multi-Samples</h2>
+  <p>A <strong>SoundFont</strong> (<code>.sf2</code> or <code>.sf3</code>) is a file of recorded instruments such as a piano or orchestra. Tap <strong>SF2 / Samples</strong> to use one. The sound then passes through the same filter, envelopes, dynamics and effects as the synth, so you can reshape it.</p>
+  <h3>Choosing the sound source</h3>
+  <table>
+    <thead><tr><th>Source</th><th>Plays</th></tr></thead>
+    <tbody>
+      <tr><td>Synth Oscillators Only</td><td>The normal synth</td></tr>
+      <tr><td>SoundFont</td><td>The selected SoundFont preset, with the oscillators muted</td></tr>
+      <tr><td>Audio Samples</td><td>Your own loaded recordings, with the oscillators muted</td></tr>
+      <tr><td>Layer</td><td>The oscillators <em>and</em> the SoundFont or samples together</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Sample Level</strong> (0 to 150%) sets how loud the SoundFont or samples are, which is useful for balancing a Layer. If you pick SoundFont or Samples before loading anything, the synth keeps playing until there is something to take over.</p>
+  <h3>Opening a SoundFont</h3>
+  <ul>
+    <li>Tap <strong>Open .sf2 / .sf3&hellip;</strong> and choose the file. Big banks are fine: the file is <em>not</em> copied into the browser. The app reads only its table of contents, then only the samples for the preset you choose.</li>
+    <li>Pick an instrument from the <strong>Preset</strong> list (shown as bank:preset and name).</li>
+    <li><strong>Reconnect last bank</strong> (Chrome and Edge): remembers the file so you can reopen it next time with one tap, though the browser may ask permission again. Other browsers ask you to pick the file each session.</li>
+    <li>Loaded presets keep the SoundFont's own tuning, panning, volume and loop points. The SoundFont's own envelopes are not used; the synth's Amp Envelope shapes the note.</li>
+  </ul>
+  <h3>Your own samples</h3>
+  <p><strong>Load Audio Files&hellip;</strong> accepts <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code> and <code>.ogg</code>. Each sample covers the keys nearest its <em>root note</em>, which is read from the file name (<code>Piano_C3.wav</code>) or, failing that, detected from the sound. Samples are kept in this browser until you delete them.</p>
+  <h3>Sample Editor</h3>
+  <p>Tap <strong>Sample Editor&hellip;</strong> to make and tidy samples:</p>
+  <ul>
+    <li><strong>Record</strong> from the microphone or an audio input, up to one minute, in stereo if the input is stereo. Tap again to stop. Silence at both ends is trimmed automatically, and the pitch is detected. Use headphones or keep the room quiet; the synth is not heard while recording.</li>
+    <li><strong>Open&hellip;</strong> adds audio files, the same as Load Audio Files.</li>
+    <li>Drag the green <strong>S</strong> and red <strong>E</strong> handles (top of the waveform) to trim the start and end.</li>
+    <li><strong>Auto-trim</strong> moves the start to where the sound begins (where the loudness first rises) and the end to where it dies away. It runs automatically when a sample is added, and you can press it again after changing things.</li>
+    <li><strong>Loop while held</strong> repeats the part between the blue <strong>L</strong> handles (bottom of the waveform) while a key is held, so short recordings can sustain. <strong>Crossfade</strong> blends the end of the loop into its start so the repeat has no click; raise it if you hear a bump, lower it if the loop sounds smeared.</li>
+    <li><strong>Noise reduction</strong> removes steady background noise such as hiss, hum or a fan. It measures the noise from the quietest parts of the recording, so keep a moment of silence at the start or end when you record. Start around 40&ndash;60%; too much makes the sound thin or watery. The original recording is never changed, so you can set it back to 0%.</li>
+    <li><strong>Save .wav</strong> stores the trimmed, normalized sample as a file, with the root note in its name. <strong>Wave &rarr; Osc 1 / Osc 2</strong> opens the single-cycle extractor on the sample, so you can pick one cycle as an oscillator wave (which is saved with presets). Your samples themselves stay in this browser automatically; presets do not contain them.</li>
+    <li><strong>Blend neighboring samples</strong> (in the SoundFont dialog, on by default): between two sample root notes both samples sound, sliding gradually from the lower one to the upper one, so the timbre changes smoothly instead of switching at the midpoint.</li>
+    <li><strong>Root note</strong> is the note the sample sounds at; other keys are transposed from it. <strong>Detect</strong> finds it from the sound.</li>
+    <li><strong>Normalize</strong> brings every sample to the same loudness.</li>
+    <li><strong>Hold to Preview</strong> plays the sample at its root note, with the effects.</li>
+  </ul>
+  <p>New samples switch the sound source to <em>Audio Samples</em>. Samples kept from an earlier visit are ready but do not switch it; choose Audio Samples or Layer in this dialog.</p>
+</section>
+
+<section class="card" id="recording">
+  <h2>Recording and MIDI Files</h2>
+  <h3>Record your playing</h3>
+  <p>Tap <strong>&#9679; Rec</strong> and play; the button turns red and reads <strong>&#9632; Stop</strong>. When you stop, a window opens with a player and two downloads: the <strong>audio</strong> (<code>.wav</code>, stereo) and the <strong>MIDI</strong> performance (<code>.mid</code>), which you can edit in any music program. Recording captures the sound after all effects, and it records everything you play, including MIDI file playback.</p>
+  <h3>Play a MIDI file</h3>
+  <ul>
+    <li>Tap <strong>&#9654; MIDI</strong> and choose <strong>Open .mid File&hellip;</strong>. Press <strong>Play</strong>. The file plays through your current preset (or SoundFont), and the keys light up on the piano.</li>
+    <li><strong>Track:</strong> play all tracks, or one, such as only the melody.</li>
+    <li><strong>Loop:</strong> repeats the file with no gap.</li>
+    <li>Drums on MIDI channel 10 are skipped, because a synth sound would turn drum notes into random pitches. The status line says when this happens.</li>
+    <li>While a file plays, the top button reads <strong>&#9632; MIDI</strong>; tap it, or press <strong>Panic</strong> or <kbd>Esc</kbd>, to stop.</li>
+  </ul>
+  <h3 class="t">MIDI Tools</h3>
+  <p>Once a file is open, a <strong>Change the file</strong> section appears lower in the same dialog. Each <strong>Apply</strong> builds on the last one, and <strong>Reset to original</strong> undoes everything. Press <strong>&#9654; Play</strong> above to hear the result.</p>
+  <ul>
+    <li><strong>Transpose:</strong> moves every note up or down by whole semitones (&minus;24 to +24). Use it to put a song in a comfortable key.</li>
+    <li><strong>Change mode:</strong> re-spells the music in another seven-note mode of the same tonic, so C major becomes C minor. Choose the <em>Key</em>, then the mode it is in now and the one you want (<em>Mode</em> &rarr;). The Nth note of the old scale becomes the Nth note of the new one: in C major to C minor, E becomes E&flat;, A becomes A&flat; and B becomes B&flat;. Modes offered: Major, Natural Minor, Harmonic Minor, Dorian, Phrygian, Lydian, Mixolydian. Notes outside the scale (chromatic passing notes) keep their distance above the scale note below them.</li>
+    <li><strong>Detect:</strong> estimates the key from how long each note sounds. It is a good guess for tonal music, not a certainty, so check it by ear. Music that changes key part-way through will not map cleanly.</li>
+    <li><strong>Speed:</strong> percent of the current speed (25 to 400). It changes tempo, not pitch.</li>
+    <li><strong>Save as .mid:</strong> writes the result to a new file. All tracks are merged into one, drums are left out, and only notes, sustain, mod wheel and pitch bend are kept, so use the original in a music program if you need the rest.</li>
+  </ul>
+  <p>These tools are exact arithmetic on the notes; no AI is involved.</p>
+  <p>Playback timing is scheduled on the audio clock, so it stays steady even when the device is busy.</p>
+</section>
+
+<section class="card" id="midi">
+  <h2>MIDI Setup and Learn</h2>
+  <ul>
+    <li><strong>MIDI button:</strong> choose one input or <em>All connected inputs</em>, a channel (or <em>All</em>) and the pitch-bend range (&plusmn;2, &plusmn;5 or &plusmn;12 semitones). The dialog also lists your learned mappings.</li>
+    <li><strong>Learn:</strong> tap <strong>Learn</strong> (it turns orange), tap any slider, knob or fader, then move a knob or fader on your controller. An orange <code>CC</code> badge shows the binding. Tap <strong>Learn</strong> again to leave Learn mode; the knob now controls that parameter.</li>
+    <li><strong>Unbind:</strong> in Learn mode, tap the badge; or use <strong>Clear all</strong> in the MIDI dialog.</li>
+    <li><strong>Back up:</strong> Presets &rarr; <strong>Export CC map</strong> saves your bindings as a file; <strong>Import JSON</strong> restores them.</li>
+    <li>CC 64 (sustain) and CC 1 (mod wheel) work without learning, though a learned CC takes priority over mod wheel use. A &ldquo;panic&rdquo; message (CC 120 or 123) from your controller silences all notes.</li>
+  </ul>
+</section>
+
+<section class="card" id="presets">
+  <h2>Presets</h2>
+  <p>A <strong>preset</strong> is every setting that makes a sound. Tap the preset name in the top bar:</p>
+  <ul>
+    <li><strong>Factory:</strong> forty-nine starting points in ten groups: Keys, Organ, Strings &amp; Plucked, Pads, Leads, Brass &amp; Winds, Bass, Bells &amp; Percussion, Ondes Martenot and Effects. Tap a group name to open it; the group holding the current sound opens by itself.</li>
+    <li><strong>Save:</strong> type a name and tap Save. Saving with an existing name replaces it. Saved presets are stored in this browser.</li>
+    <li><strong>Init:</strong> a plain saw wave to build from scratch.</li>
+    <li><strong>Export preset / Export all saved:</strong> save one preset, or all your saved presets, as a <code>.json</code> file for sharing or backup. <strong>Import JSON</strong> reads a preset, a bank or a CC map back in.</li>
+  </ul>
+  <div class="note"><strong>Back up your presets.</strong> They live in the browser's storage, so clearing the site's data or switching to a new device loses them. <em>Export all saved</em> now and then.</div>
+  <p>A preset does not include the playing surface, a loaded SoundFont or samples; those are settings of the player, not of the sound.</p>
+</section>
+
+<section class="card" id="ai">
+  <h2>AI Preset Maker</h2>
+  <p>Describe a sound in plain words and an AI model sets the controls for you. It is optional, needs an internet connection and your own account with an AI service. Nothing is sent unless you press <strong>Make</strong>.</p>
+
+  <h3>Setting it up</h3>
+  <ol>
+    <li>Tap <strong>AI</strong>, then the gear <strong>&#9881;</strong>.</li>
+    <li>Leave <strong>Server</strong> as is (it points to OpenRouter, a service that offers many models with one key), or enter any server that speaks the OpenAI chat format.</li>
+    <li>Paste your <strong>Key</strong> and tap <strong>Check</strong>. If the server accepts it, the key is saved and a <strong>Model</strong> box appears with the models on offer. Choose one or type its name.</li>
+  </ol>
+  <p>Your key is stored only in this browser. It is sent only to the server address you entered.</p>
+
+  <h3>Using it</h3>
+  <p>Type what you want and press <kbd>Enter</kbd> or <strong>Make</strong>. A few seconds later the new preset loads. If you don't like it, press <strong>&#8630; Undo</strong> to return to the previous sound. Examples:</p>
+  <ul>
+    <li><em>warm dusty 1970s string pad</em></li>
+    <li><em>punchy electronic bass with a bit of growl</em></li>
+    <li><em>glassy bell with a long, shimmering tail</em></li>
+    <li><em>soft breathy flute</em></li>
+    <li><em>like the current sound, but brighter and slower to fade in</em> (the AI also receives your current preset, so it can adjust rather than start over)</li>
+  </ul>
+
+  <h3>What it does</h3>
+  <p>The app sends the AI the list of every synth control with its allowed range, your current preset, and your request. The AI answers with a complete set of control values. The app clamps every value to its legal range, so a faulty answer cannot break the synth, and loads the result as a new preset you can then fine-tune, save or undo.</p>
+
+  <h3>What it can't do</h3>
+  <ul>
+    <li><strong>It can't hear.</strong> It works from knowledge of what sounds are made of, not from listening, so treat the result as a first draft. Expect to adjust a few controls, and ask again with feedback such as &ldquo;less buzzy&rdquo; or &ldquo;longer release.&rdquo;</li>
+    <li>It sets only the controls listed in this manual. It doesn't load SoundFonts or samples, change the playing surface, or map MIDI controls.</li>
+    <li><strong>Custom waveforms are not carried over.</strong> A preset that uses Drawbars or an extracted wave comes back with a standard wave in its place, so use <strong>Undo</strong> to get yours back.</li>
+    <li>Results vary from run to run, and better models generally give better presets.</li>
+  </ul>
+
+  <h3>Cost and privacy</h3>
+  <p>Each request is a small amount of text (typically a few cents or less at most services; check your provider's pricing). The request contains your description and the current preset's settings, and nothing else: no audio, files or personal data.</p>
+</section>
+
+<section class="card" id="recipes">
+  <h2>Recipes</h2>
+  <p>Each recipe starts from <strong>Init</strong> (Presets &rarr; Init) unless it names a factory preset. Tap <strong>Try it</strong> to load a recipe's settings into Simple Synth, with the play surface set up for you (switch to the Simple Synth tab if it does not come forward by itself). It replaces the current sound, so save yours first if you want to keep it. The recipes that need a file of your own have no button.</p>
+
+  <div class="recipe"><h3>Classic Leslie jazz organ</h3>
+    <button type="button" class="try-btn" data-try="leslie" title="Load these settings in Simple Synth">Try it</button>
+    <p>Load <em>Rotary Organ</em>. Velocity is off, so every key is the same loudness. Tap <strong>Slow / Fast</strong> beside Mod FX 1 to speed up the rotor for solos and slow it for chords. For a heavier sound, raise <strong>Drive</strong>. Try the <em>Gospel</em> drawbar preset for a fuller sound.</p></div>
+
+  <div class="recipe"><h3>Cathedral pipe organ</h3>
+    <button type="button" class="try-btn" data-try="cathedral" title="Load these settings in Simple Synth">Try it</button>
+    <p>Osc 1 &rarr; <strong>Drawbars&hellip;</strong> &rarr; <em>Church</em>. Set Osc 2 to Sine, Octave &minus;1, Level 45% for deep pedal bass. Velocity off. Reverb Cathedral, Time about 5.5 s. Play on the 2-manual piano in Tall mode, one hand on each.</p></div>
+
+  <div class="recipe"><h3>Plucked guitar or harp</h3>
+    <button type="button" class="try-btn" data-try="pluck" title="Load these settings in Simple Synth">Try it</button>
+    <p>Osc 1 &rarr; <code>Pluck (KS)</code>; Osc 2 Level 0%. Amp Decay 1.8 s, Sustain 0%. Lower <strong>Cutoff</strong> for a mellower, nylon-like string. For a strummed guitar, switch to the <strong>Fretboard</strong>, set <strong>Play</strong> to <strong>Strum</strong>, hold a chord shape on the neck, and brush across the string pads on the right.</p></div>
+
+  <div class="recipe"><h3>DX-style electric piano</h3>
+    <button type="button" class="try-btn" data-try="dx" title="Load these settings in Simple Synth">Try it</button>
+    <p>Load <em>Electric Piano</em>, or build it: both oscillators Sine, Osc 2 Level 0%, FM Ratio 2.0&times;, FM Depth about 25%. Amp: Attack 6 ms, Decay 1.4 s, Sustain 15%. A little Chorus and Drive. Turn Velocity on and play softly and hard to hear the tone change.</p></div>
+
+  <div class="recipe"><h3>Glass bell</h3>
+    <button type="button" class="try-btn" data-try="bell" title="Load these settings in Simple Synth">Try it</button>
+    <p>Load <em>FM Glass Bell</em>. Lower FM Depth for a gentler chime; raise FM Ratio above 3.5&times; for a more metallic sound. Add Delay about 25% and Plate reverb.</p></div>
+
+  <div class="recipe"><h3>Solo lead that sings</h3>
+    <button type="button" class="try-btn" data-try="lead" title="Load these settings in Simple Synth">Try it</button>
+    <p>Mode Mono, Legato on, Glide 0.07 s. Two Saw oscillators detuned &minus;5 and +6 cents. Cutoff 1.1 kHz, Res 2.5. LFO Target Pitch, Depth just above zero for vibrato; on a MIDI keyboard, let the mod wheel add vibrato. For a pocket-sized solo, use <strong>Scale Bars</strong> with <strong>Slide</strong> on and Y-Axis <em>Filter</em>.</p></div>
+
+  <div class="recipe"><h3>Theremin</h3>
+    <button type="button" class="try-btn" data-try="theremin" title="Load these settings in Simple Synth">Try it</button>
+    <p>Mono, Legato, Glide about 0.1 s; Osc 1 Sine; Osc 2 Level 0%; LFO Pitch with slow Rate (5 Hz) and low Depth. Play <strong>Scale Bars</strong> with Scale <em>Chromatic</em>, <strong>Slide</strong> on and Y-Axis <em>Volume</em>: left and right set pitch, up and down set loudness.</p></div>
+
+  <div class="recipe"><h3>Warm analog pad</h3>
+    <button type="button" class="try-btn" data-try="pad" title="Load these settings in Simple Synth">Try it</button>
+    <p>Load <em>Warm Pad</em>. Both oscillators Saw, detuned &minus;8 and +8 cents. Amp Attack 0.65 s, Release 1.4 s. Filter Env about 35%. LFO Target Filter at 0.45 Hz, Depth 15%. Chorus and Cathedral reverb.</p></div>
+
+  <div class="recipe"><h3>Sub bass</h3>
+    <button type="button" class="try-btn" data-try="subbass" title="Load these settings in Simple Synth">Try it</button>
+    <p>Load <em>Sub Bass</em>. It is Mono with Legato, so slides between notes are smooth. Keep the Cutoff low; raise Res and Env for a squelchy bass.</p></div>
+
+  <div class="recipe"><h3>Breathy flute</h3>
+    <button type="button" class="try-btn" data-try="flute" title="Load these settings in Simple Synth">Try it</button>
+    <p>Osc 1 Sine; Osc 2 Triangle, Octave &minus;1, Level 18%; Noise 25%. Amp Attack 0.04 s, Sustain 100%. Mono, Legato. Cutoff about 2.8 kHz. LFO Pitch, Rate 5.4 Hz, Depth 6%. Hall reverb.</p></div>
+
+  <div class="recipe"><h3>Instant accompaniment with the arpeggiator</h3>
+    <button type="button" class="try-btn" data-try="arp" title="Load these settings in Simple Synth">Try it</button>
+    <p>Load <em>Electric Piano</em> or <em>Supersaw Pad</em>. In the Voice card, set <strong>Pattern</strong> to <em>Up &amp; down</em>. Now hold one key on the Piano or a MIDI keyboard for its major chord, add a second key to color it (C + E&flat; for C minor, C + B&flat; for C7), or hold the whole chord. No key setting is needed. To have single keys play the chords of one key instead (D minor from D in C major), set <strong>One note</strong> to <code>Chord in key</code> and choose the Key and Scale.</p></div>
+  <div class="recipe"><h3>Keyboard-style comping with Chords + Lead</h3>
+    <button type="button" class="try-btn" data-try="comping" title="Load these settings in Simple Synth">Try it</button>
+    <p>Load <em>Electric Piano</em> or <em>Warm Pad</em>. Choose <strong>Chords + Lead</strong>, pick a key, and hold the <code>I</code> pad. Set <strong>Arp</strong> (in the Voice card) to <em>Up &amp; down</em> and its tempo to 100. Change chords with the other hand by sliding between pads, and solo on the lead strip with the <strong>Chords</strong> slider turned down.</p></div>
+
+  <div class="recipe"><h3>Play a MIDI file through a SoundFont piano</h3>
+    <p>SF2 / Samples &rarr; open a bank &rarr; choose a piano preset. &#9654; MIDI &rarr; Open .mid File&hellip; &rarr; Play. Add a touch of Hall reverb. To rehearse one part, select just that track and Loop.</p></div>
+
+  <div class="recipe"><h3>Synth pad under SoundFont strings</h3>
+    <p>Load <em>Warm Pad</em>. SF2 / Samples &rarr; choose a strings preset and set the source to <strong>Layer</strong>. Use <strong>Sample Level</strong> to balance the two.</p></div>
+
+  <div class="recipe"><h3>Turn a recording into an instrument</h3>
+    <p>For one waveform: <strong>Extract&hellip;</strong> on a steady, loud part of a single note. For a playable instrument: record each note as its own file named with its pitch (<code>Voice_C3.wav</code>, <code>Voice_G3.wav</code>, &hellip;), then <strong>SF2 / Samples &rarr; Load Audio Files&hellip;</strong>. The more notes you supply, the less the samples are stretched.</p></div>
+
+  <div class="recipe"><h3>Record a take</h3>
+    <p>Tap <strong>&#9679; Rec</strong>, play, tap <strong>&#9632; Stop</strong>. Download the <code>.wav</code> to share, and the <code>.mid</code> to edit the notes later or play them back through a different preset.</p></div>
+</section>
+
+<section class="card" id="troubleshooting">
+  <h2>Troubleshooting</h2>
+  <table>
+    <thead><tr><th>Problem</th><th>Try this</th></tr></thead>
+    <tbody>
+      <tr><td>No sound</td><td>Touch the page first (browsers keep audio off until you do). Check device volume and the <em>Volume</em> control. Check that an oscillator's <em>Level</em> isn't 0%. If you are on the Ondes surface, press the <strong>Touche</strong>. If SoundFont mode is set, make sure a preset is loaded.</td></tr>
+      <tr><td>A note is stuck</td><td>Tap <strong>! Panic</strong> or press <kbd>Esc</kbd>.</td></tr>
+      <tr><td>Sliders feel laggy, or the sound crackles</td><td>Watch <em>Load</em>. Use shorter or no reverb, fewer Mod FX, fewer voices (Settings), and close other apps.</td></tr>
+      <tr><td>Notes sound distorted, CLIP is lit</td><td>Lower <em>Volume</em>, <em>Drive</em> and the oscillator levels, or play fewer notes.</td></tr>
+      <tr><td>Crackling or dropouts</td><td>In <strong>Aa</strong>, set <strong>Audio buffer</strong> to Smoothest (then reload) and/or lower the maximum voices; turn off Reverb time above 6 s on slow devices; close other apps.</td></tr>
+      <tr><td>MIDI keyboard isn't found</td><td>Use Chrome or Edge, served over HTTPS (not a local file), and check the MIDI dialog. Reconnect the device and reload.</td></tr>
+      <tr><td>The computer keyboard doesn't play</td><td>Click away from a text box (such as the preset name) and try again.</td></tr>
+      <tr><td>Pitch seems off</td><td>Check <strong>Octave</strong>, <strong>Semitone</strong> and <strong>Detune</strong>, and the pitch-bend range. Pitch bend sets back to center when you release the wheel.</td></tr>
+      <tr><td>The app doesn't update</td><td>Close and reopen it; when a new version is found, tap the bar that appears at the bottom.</td></tr>
+      <tr><td>Swiping down exits full screen on an iPad</td><td>The system reserves that swipe in the browser's full screen. Use <strong>Share &rarr; Add to Home Screen</strong> and open the app from the new icon; it runs full screen without that gesture.</td></tr>
+      <tr><td>Saved presets vanished</td><td>The browser's site data was cleared. Restore from an exported bank with <strong>Import JSON</strong>.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card" id="shortcuts">
+  <h2>Keyboard Shortcuts</h2>
+  <table>
+    <tbody>
+      <tr><td><kbd>Z</kbd>&hellip;<kbd>M</kbd>, <kbd>Q</kbd>&hellip;<kbd>I</kbd></td><td>Play notes (two octaves)</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Panic: silence everything and stop MIDI playback</td></tr>
+      <tr><td><kbd>Enter</kbd> in the AI box</td><td>Make the preset</td></tr>
+    </tbody>
+  </table>
+  <p>In this manual: <kbd>/</kbd> jumps to the search box, and <kbd>Esc</kbd> clears it.</p>
+</section>
+
+<p class="empty" id="empty">No section matches your search.</p>
+
+<footer>
+  Copyright &copy; 2026 Francisco Ruiz &middot; Free software under the GNU General Public License, version 3 or (at your option) any later version.
+</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  var main = document.getElementById('main');
+  var toc = document.getElementById('toc');
+  var count = document.getElementById('count');
+  var q = document.getElementById('q');
+  var empty = document.getElementById('empty');
+  var navBtns = document.getElementById('navBtns');
+  var marks = [], cur = -1;
+  var sections = Array.prototype.slice.call(main.querySelectorAll('section.card'));
+  var links = [];     // { a, section, heading }
+
+  // Remember each section's original HTML so highlights can be removed again
+  sections.forEach(function (s) { s.dataset.orig = s.innerHTML; });
+
+  // Build the contents: every section title, plus its marked sub-headings
+  sections.forEach(function (s) {
+    var h = s.querySelector('h1, h2');
+    if (!h) return;
+    var title = h.textContent === 'Simple Synth' ? 'Welcome' : h.textContent;
+    add(s, h, title, false);
+    Array.prototype.forEach.call(s.querySelectorAll('h3.t'), function (h3, i) {
+      if (!h3.id) h3.id = s.id + '-' + (i + 1);
+      add(s, h3, h3.textContent, true);
+    });
+  });
+  function add(s, h, title, sub) {
+    if (!h.id) h.id = s.id;
+    var a = document.createElement('a');
+    a.href = '#' + h.id; a.textContent = title;
+    if (sub) a.className = 'sub';
+    a.addEventListener('click', function () { toc.classList.remove('open'); });
+    toc.appendChild(a);
+    links.push({ a: a, section: s, heading: h });
+  }
+
+  // Search: hide sections without a match and highlight the matches in the rest
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function search() {
+    var term = q.value.trim();
+    var shown = 0, hits = 0;
+    sections.forEach(function (s) {
+      s.innerHTML = s.dataset.orig;
+      var n = 0;
+      if (term.length >= 2) {
+        var re = new RegExp(esc(term), 'gi');
+        var walker = document.createTreeWalker(s, NodeFilter.SHOW_TEXT, null);
+        var nodes = [], node;
+        while ((node = walker.nextNode())) nodes.push(node);
+        nodes.forEach(function (t) {
+          if (!re.test(t.nodeValue)) return;
+          re.lastIndex = 0;
+          var frag = document.createDocumentFragment(), last = 0, m;
+          while ((m = re.exec(t.nodeValue))) {
+            frag.appendChild(document.createTextNode(t.nodeValue.slice(last, m.index)));
+            var mk = document.createElement('mark'); mk.textContent = m[0]; frag.appendChild(mk);
+            last = m.index + m[0].length; n++;
+          }
+          frag.appendChild(document.createTextNode(t.nodeValue.slice(last)));
+          t.parentNode.replaceChild(frag, t);
+        });
+      }
+      var match = term.length < 2 || n > 0;
+      s.classList.toggle('hide', !match);
+      if (match) shown++;
+      hits += n;
+    });
+    links.forEach(function (l) { l.a.classList.toggle('hide', l.section.classList.contains('hide')); });
+    empty.style.display = shown === 0 ? 'block' : 'none';
+    count.textContent = term.length >= 2 ? (shown ? hits + ' match' + (hits === 1 ? '' : 'es') + ' in ' + shown + ' section' + (shown === 1 ? '' : 's') : 'No matches') : '';
+    // headings were rebuilt by innerHTML, so make sure sub-heading ids exist again
+    sections.forEach(function (s) {
+      Array.prototype.forEach.call(s.querySelectorAll('h3.t'), function (h3, i) { if (!h3.id) h3.id = s.id + '-' + (i + 1); });
+    });
+    marks = Array.prototype.slice.call(main.querySelectorAll('section.card:not(.hide) mark'));
+    cur = -1;
+    navBtns.classList.toggle('on', marks.length > 0);
+    if (marks.length) go(0, false);
+    spy();
+  }
+  // Step through the matches in page order: Enter or the arrows (Shift+Enter goes back)
+  function go(i, scroll) {
+    if (!marks.length) return;
+    if (cur >= 0 && marks[cur]) marks[cur].classList.remove('cur');
+    cur = (i + marks.length) % marks.length;
+    marks[cur].classList.add('cur');
+    marks[cur].scrollIntoView({ block: 'center', behavior: scroll === false ? 'auto' : 'smooth' });
+    var sections = new Set(marks.map(function (m) { return m.closest('section.card'); }));
+    count.textContent = (cur + 1) + ' of ' + marks.length + ' matches in ' + sections.size + ' section' + (sections.size === 1 ? '' : 's');
+  }
+  document.getElementById('nextHit').addEventListener('click', function () { go(cur + 1); });
+  document.getElementById('prevHit').addEventListener('click', function () { go(cur - 1); });
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); go(e.shiftKey ? cur - 1 : cur + 1); }
+  });
+  q.addEventListener('input', search);
+
+  // "Try it": open Simple Synth (or the tab already open) with the recipe's settings
+  main.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.try-btn') : null;
+    if (!b) return;
+    var w = window.open('index.html#try=' + b.getAttribute('data-try'), 'ss-app');
+    if (w) { try { w.focus(); } catch (err) {} }
+  });
+
+  // Highlight where you are in the contents
+  function spy() {
+    var cur = null;
+    links.forEach(function (l) {
+      if (l.section.classList.contains('hide')) return;
+      var h = document.getElementById(l.a.getAttribute('href').slice(1));
+      if (h && h.getBoundingClientRect().top < 120) cur = l;
+    });
+    links.forEach(function (l) { l.a.classList.toggle('active', l === cur); });
+  }
+  window.addEventListener('scroll', spy, { passive: true });
+
+  document.getElementById('tocBtn').addEventListener('click', function () { toc.classList.toggle('open'); });
+  document.addEventListener('keydown', function (e) {
+    var typing = /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName);
+    if (e.key === '/' && !typing) { e.preventDefault(); q.focus(); q.select(); }
+    else if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; search(); q.blur(); }
+  });
+  spy();
+})();
+</script>
+</body>
+</html>

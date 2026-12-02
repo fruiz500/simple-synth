@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<!-- Simple Synth — index.html. Copyright (C) 2026 Francisco Ruiz. GNU GPL v3 or later; see LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Simple Synth</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+
+<header>
+  <h1>Simple Synth</h1>
+  <button id="patchBtn" class="pill" title="Choose, save, or share sounds"><span id="patchLabel">Warm Pad</span> ▾</button>
+  <button id="sfBtn" title="Load SoundFont (.sf2 / .sf3) or audio samples"><span id="sfLabel">SF2 / Samples</span></button>
+  <button id="midiBtn" title="Select MIDI inputs and channel">MIDI <i id="midiDot" class="dot"></i></button>
+  <button id="learnBtn" title="Tap a control, then move a MIDI knob or slider to link it">Learn</button>
+  <button id="keysBtn" title="Show or hide the on-screen keyboard">Keys</button>
+  <button id="recBtn" title="Record audio (.wav) and MIDI (.mid)">● Rec</button>
+  <button id="playMidTopBtn" title="Load and play a Standard MIDI (.mid) file">▶ MIDI</button>
+  <button id="aiBtn" title="Describe a sound for the AI to dial in">AI</button>
+  <button id="undoBtn" title="Undo last change">↶</button>
+  <button id="redoBtn" title="Redo last change">↷</button>
+  <button id="setBtn" title="Display theme, text size, and polyphony">Aa</button>
+  <button id="fullBtn" title="Toggle full screen">⛶</button>
+  <span class="spacer"></span>
+  <button id="panicBtn" title="Stop all stuck notes (Panic)">! Panic</button>
+  <a id="helpLink" href="help.html" target="ss-help" title="Plain-language guide and recipes">Help</a>
+</header>
+
+<div id="outBar" aria-label="Output">
+  <span class="ob-title">Output</span>
+  <div class="scope-wrap">
+    <canvas id="scope" width="110" height="28" title="Live output waveform"></canvas>
+    <span id="clipLed" class="clip-led" title="Lights up when the safety limiter is catching peaks">CLIP</span>
+  </div>
+  <span class="load-meter" title="How busy the app is (an estimate; browsers don't report CPU use). High numbers mean laggy controls or crackles.">Load <b id="loadVal">0%</b></span>
+  <div class="ctrl"><div class="cl"><label>Comp <span class="cc hidden" data-cc="fxComp"></span></label><span class="val" data-val="fxComp"></span></div><input type="range" data-param="fxComp" title="One-knob compressor"></div>
+  <div class="ctrl"><div class="cl"><label>Pan <span class="cc hidden" data-cc="masterPan"></span></label><span class="val" data-val="masterPan"></span></div><input type="range" data-param="masterPan" title="Balance between the left and right speakers (double-click to center)"></div>
+  <div class="ctrl"><div class="cl"><label>Volume <span class="cc hidden" data-cc="masterVol"></span></label><span class="val" data-val="masterVol"></span></div><input type="range" data-param="masterVol" title="Master level up to 200% (with safety limiter)"></div>
+</div>
+
+<div id="aiBar" class="hidden">
+  <div class="ar">
+    <input id="aiInput" placeholder="Describe a sound (e.g. warm dusty 1970s string pad)" enterkeyhint="send">
+    <button id="aiGo">Make</button>
+    <button id="aiCfg" title="AI settings">⚙</button>
+    <button id="aiClose" title="Close">✕</button>
+  </div>
+  <div id="aiOut" class="hidden"></div>
+  <div id="aiSet" class="hidden">
+    <div id="aiKeyed" class="ar hidden"><span style="flex:1">Key saved ✓</span><button id="aiChange">Change key</button></div>
+    <div id="aiUrlRow" class="ar"><label>Server</label><input id="aiUrl" autocapitalize="off" spellcheck="false"></div>
+    <div id="aiKeyRow" class="ar"><label>Key</label><input id="aiKey" type="password" autocomplete="off"><button id="aiCheck">Check</button></div>
+    <div id="aiModelRow" class="ar hidden"><label>Model</label><input id="aiModel" list="aiModels" autocapitalize="off" spellcheck="false"><datalist id="aiModels"></datalist></div>
+    <small id="aiStat"></small>
+    <small>Works with OpenRouter or any OpenAI-compatible server. Your API key stays in this browser only.</small>
+  </div>
+</div>
+
+<main id="workspace">
+  <!-- Card 1: Oscillators -->
+  <section class="card">
+    <h2>
+      <svg class="ic" viewBox="0 0 24 24"><path d="M2 12c2.5-7 5.5-7 8 0s5.5 7 8 0 2.5-4 4-4"/></svg>
+      Oscillators
+      <button class="dice-btn" type="button" data-dice="osc" title="Randomize the settings on this card (Undo takes it back)" aria-label="Randomize"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/></svg></button>
+    </h2>
+
+    <div class="subsec">
+      <div class="osc-head">
+        <h3>Osc 1 <small id="osc1CustomName" class="dim"></small></h3>
+        <div class="mini-btns">
+          <button id="dbOsc1" class="small-btn" title="Dial in organ-style harmonic drawbars live">Drawbars…</button>
+          <button id="extOsc1" class="small-btn" title="Pick an audio file and extract a single-cycle waveform">Extract…</button>
+        </div>
+      </div>
+      <div class="ctrl inline">
+        <label>Wave <span class="cc hidden" data-cc="osc1Wave"></span></label>
+        <select data-param="osc1Wave">
+          <option value="sine">Sine</option>
+          <option value="triangle">Triangle</option>
+          <option value="sawtooth">Saw</option>
+          <option value="square">Square</option>
+          <option value="pulse25">Pulse 25%</option>
+          <option value="pulse12">Pulse 12%</option>
+          <option value="supersaw">Supersaw</option>
+          <option value="vowelAh">Vowel Ah</option>
+          <option value="vowelEe">Vowel Ee</option>
+          <option value="vowelOo">Vowel Oo</option>
+          <option value="pluck">Pluck (KS)</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div class="two-col">
+        <div class="ctrl"><div class="cl"><label>Octave <span class="cc hidden" data-cc="osc1Octave"></span></label><span class="val" data-val="osc1Octave"></span></div><input type="range" data-param="osc1Octave"></div>
+        <div class="ctrl"><div class="cl"><label>Detune <span class="cc hidden" data-cc="osc1Detune"></span></label><span class="val" data-val="osc1Detune"></span></div><input type="range" data-param="osc1Detune"></div>
+      </div>
+      <div class="ctrl"><div class="cl"><label>Level <span class="cc hidden" data-cc="osc1Level"></span></label><span class="val" data-val="osc1Level"></span></div><input type="range" data-param="osc1Level"></div>
+    </div>
+
+    <div class="subsec">
+      <div class="osc-head">
+        <h3>Osc 2 &amp; FM <small id="osc2CustomName" class="dim"></small></h3>
+        <div class="mini-btns">
+          <button id="dbOsc2" class="small-btn" title="Dial in organ-style harmonic drawbars live">Drawbars…</button>
+          <button id="extOsc2" class="small-btn" title="Pick an audio file and extract a single-cycle waveform">Extract…</button>
+        </div>
+      </div>
+      <div class="ctrl inline">
+        <label>Wave <span class="cc hidden" data-cc="osc2Wave"></span></label>
+        <select data-param="osc2Wave">
+          <option value="sine">Sine</option>
+          <option value="triangle">Triangle</option>
+          <option value="sawtooth">Saw</option>
+          <option value="square">Square</option>
+          <option value="pulse25">Pulse 25%</option>
+          <option value="pulse12">Pulse 12%</option>
+          <option value="supersaw">Supersaw</option>
+          <option value="vowelAh">Vowel Ah</option>
+          <option value="vowelEe">Vowel Ee</option>
+          <option value="vowelOo">Vowel Oo</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div class="two-col">
+        <div class="ctrl"><div class="cl"><label>Octave <span class="cc hidden" data-cc="osc2Octave"></span></label><span class="val" data-val="osc2Octave"></span></div><input type="range" data-param="osc2Octave"></div>
+        <div class="ctrl"><div class="cl"><label>Detune <span class="cc hidden" data-cc="osc2Detune"></span></label><span class="val" data-val="osc2Detune"></span></div><input type="range" data-param="osc2Detune"></div>
+      </div>
+      <div class="ctrl"><div class="cl"><label>Level <span class="cc hidden" data-cc="osc2Level"></span></label><span class="val" data-val="osc2Level"></span></div><input type="range" data-param="osc2Level"></div>
+      <div class="two-col">
+        <div class="ctrl"><div class="cl"><label>FM Depth <span class="cc hidden" data-cc="osc2FM"></span></label><span class="val" data-val="osc2FM"></span></div><input type="range" data-param="osc2FM" title="How strongly Osc 2 modulates Osc 1 pitch (set Osc 2 Level to 0% for pure FM)"></div>
+        <div class="ctrl"><div class="cl"><label>FM Ratio <span class="cc hidden" data-cc="osc2FMRatio"></span></label><span class="val" data-val="osc2FMRatio"></span></div><input type="range" data-param="osc2FMRatio" title="Modulator frequency multiple when FM Depth > 0 (e.g. 2.0× e-piano, 3.5× bell)"></div>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <div class="ctrl"><div class="cl"><label>Noise <span class="cc hidden" data-cc="noiseLevel"></span></label><span class="val" data-val="noiseLevel"></span></div><input type="range" data-param="noiseLevel" title="Mix in breath or percussion noise"></div>
+    </div>
+  </section>
+
+  <!-- Card 2: Filter & Envelopes -->
+  <section class="card">
+    <h2>
+      <svg class="ic" viewBox="0 0 24 24"><path d="M3 18h6c2 0 3-12 5-12s3 12 7 12"/></svg>
+      Filter &amp; Envelopes
+      <button class="dice-btn" type="button" data-dice="filter" title="Randomize the settings on this card (Undo takes it back)" aria-label="Randomize"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/></svg></button>
+    </h2>
+
+    <div class="subsec">
+      <h3>Filter</h3>
+      <div class="ctrl inline">
+        <label>Type <span class="cc hidden" data-cc="filterType"></span></label>
+        <select data-param="filterType">
+          <option value="lowpass">Low-pass</option>
+          <option value="highpass">High-pass</option>
+          <option value="bandpass">Band-pass</option>
+          <option value="notch">Notch</option>
+        </select>
+      </div>
+      <div class="ctrl inline">
+        <label>Slope <span class="cc hidden" data-cc="filterSlope"></span></label>
+        <select data-param="filterSlope" title="12 dB is gentle; 24 dB is steeper and more pronounced">
+          <option value="12">12 dB</option>
+          <option value="24">24 dB</option>
+        </select>
+      </div>
+      <div class="knob-row three">
+        <div class="ctrl is-knob"><div class="cl"><label>Cutoff <span class="cc hidden" data-cc="filterCutoff"></span></label><span class="val" data-val="filterCutoff"></span></div><input type="range" data-param="filterCutoff"></div>
+        <div class="ctrl is-knob"><div class="cl"><label>Res <span class="cc hidden" data-cc="filterRes"></span></label><span class="val" data-val="filterRes"></span></div><input type="range" data-param="filterRes"></div>
+        <div class="ctrl is-knob"><div class="cl"><label>Env <span class="cc hidden" data-cc="filterEnv"></span></label><span class="val" data-val="filterEnv"></span></div><input type="range" data-param="filterEnv"></div>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <h3>Amp Envelope (ADSR)</h3>
+      <div class="adsr-vf">
+        <div class="ctrl is-vf"><span class="val" data-val="ampA"></span><input type="range" class="vfader" data-param="ampA"><label>A <span class="cc hidden" data-cc="ampA"></span></label></div>
+        <div class="ctrl is-vf"><span class="val" data-val="ampD"></span><input type="range" class="vfader" data-param="ampD"><label>D <span class="cc hidden" data-cc="ampD"></span></label></div>
+        <div class="ctrl is-vf"><span class="val" data-val="ampS"></span><input type="range" class="vfader" data-param="ampS"><label>S <span class="cc hidden" data-cc="ampS"></span></label></div>
+        <div class="ctrl is-vf"><span class="val" data-val="ampR"></span><input type="range" class="vfader" data-param="ampR"><label>R <span class="cc hidden" data-cc="ampR"></span></label></div>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <h3>Filter Envelope (ADSR)</h3>
+      <div class="adsr-vf">
+        <div class="ctrl is-vf"><span class="val" data-val="fltA"></span><input type="range" class="vfader" data-param="fltA"><label>A <span class="cc hidden" data-cc="fltA"></span></label></div>
+        <div class="ctrl is-vf"><span class="val" data-val="fltD"></span><input type="range" class="vfader" data-param="fltD"><label>D <span class="cc hidden" data-cc="fltD"></span></label></div>
+        <div class="ctrl is-vf"><span class="val" data-val="fltS"></span><input type="range" class="vfader" data-param="fltS"><label>S <span class="cc hidden" data-cc="fltS"></span></label></div>
+        <div class="ctrl is-vf"><span class="val" data-val="fltR"></span><input type="range" class="vfader" data-param="fltR"><label>R <span class="cc hidden" data-cc="fltR"></span></label></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Card 3: Voice, Dynamics & LFO -->
+  <section class="card">
+    <h2>
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 17V7l6 5-6 5zm9-10h7M13 12h7M13 17h7"/></svg>
+      Voice, Dynamics &amp; LFO
+      <button class="dice-btn" type="button" data-dice="voice" title="Randomize the settings on this card (Undo takes it back)" aria-label="Randomize"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/></svg></button>
+    </h2>
+
+    <div class="subsec">
+      <h3>Voice &amp; Transpose</h3>
+      <div class="two-col">
+        <div class="ctrl inline">
+          <label>Mode <span class="cc hidden" data-cc="voiceMode"></span></label>
+          <select data-param="voiceMode" title="Play chords or one note at a time">
+            <option value="poly">Poly</option>
+            <option value="mono">Mono</option>
+          </select>
+        </div>
+        <div class="ctrl inline" id="legatoWrap">
+          <label>Legato <span class="cc hidden" data-cc="legato"></span></label>
+          <input type="checkbox" data-param="legato" title="Skip re-triggering envelopes on overlapping notes (Mono)">
+        </div>
+      </div>
+      <div class="ctrl"><div class="cl"><label>Glide <span class="cc hidden" data-cc="glide"></span></label><span class="val" data-val="glide"></span></div><input type="range" data-param="glide" title="Smoothly slide pitch between notes"></div>
+      <div class="two-col">
+        <div class="ctrl"><div class="cl"><label>Octave <span class="cc hidden" data-cc="transposeOct"></span></label><span class="val" data-val="transposeOct"></span></div><input type="range" data-param="transposeOct" title="Transpose all notes by octaves"></div>
+        <div class="ctrl"><div class="cl"><label>Semitone <span class="cc hidden" data-cc="transposeSemi"></span></label><span class="val" data-val="transposeSemi"></span></div><input type="range" data-param="transposeSemi" title="Transpose all notes by semitones"></div>
+      </div>
+    </div>
+
+    <div class="subsec" id="arpSec">
+      <h3>Arpeggiator</h3>
+      <div>
+        <div class="ctrl inline">
+          <label for="arpModeSel">Pattern</label>
+          <select id="arpModeSel" title="Play the held notes as a broken chord. Works with every surface except Ondes and Fretboard, and with a MIDI keyboard"></select>
+        </div>
+        <div class="ctrl inline hidden" id="arpMore">
+          <label for="arpFromSel">One note</label>
+          <select id="arpFromSel" title="What a single held note plays. Major chord and Just itself need no Key: two held notes are read as a chord by their interval, and three or more are played as held. The in-key choices build the chord of the Key on the note">
+            <option value="chord">Major chord</option>
+            <option value="held">Just itself</option>
+            <option value="triad">Chord in key</option>
+            <option value="seventh">7th chord in key</option>
+          </select>
+        </div>
+      </div>
+      <div class="ctrl inline hidden" id="arpCustomRow">
+        <label for="arpCustomIn">Steps</label>
+        <input id="arpCustomIn" type="text" value="1-3-5-3" maxlength="64" spellcheck="false" autocomplete="off" style="width:9em" title="Degrees from the chord root: 1 root, 3 third, 5 fifth, 7 the chord's seventh (the octave if it has none), 2 4 6 the notes between, 8 the octave, b or # after a number for flat or sharp (7b is a dominant seventh), a dot after it for an octave lower (5.) or an apostrophe for higher (1'), 0 or r a rest. Example: 5.-1-3-5-3-1">
+      </div>
+      <div class="hidden" id="arpKeyRow">
+        <div class="ctrl inline"><label for="arpKeySel">Key</label><select id="arpKeySel"></select></div>
+        <div class="ctrl inline"><label for="arpScaleSel">Scale</label><select id="arpScaleSel"></select></div>
+      </div>
+      <div class="ctrl" id="arpBpmWrap">
+        <div class="cl"><label for="arpBpmRange">Tempo</label><button id="arpTapBtn" type="button" class="tap-btn" title="Tap a few times in rhythm to set the tempo">Tap</button><span id="arpBpmVal" class="val">120 BPM</span></div>
+        <input id="arpBpmRange" type="range" min="40" max="240" step="1" value="120" title="Tempo in BPM (double-click to reset to 120)">
+      </div>
+    </div>
+
+    <div class="subsec">
+      <div class="ctrl inline">
+        <h3>Velocity <span class="cc hidden" data-cc="velEnabled"></span></h3>
+        <input type="checkbox" data-param="velEnabled" title="Turn off for organ-style fixed volume and tone">
+      </div>
+      <div id="velSliders">
+        <div class="ctrl"><div class="cl"><label>Volume <span class="cc hidden" data-cc="dynVolume"></span></label><span class="val" data-val="dynVolume"></span></div><input type="range" data-param="dynVolume"></div>
+        <div class="two-col">
+          <div class="ctrl"><div class="cl"><label>Filter <span class="cc hidden" data-cc="dynFilter"></span></label><span class="val" data-val="dynFilter"></span></div><input type="range" data-param="dynFilter"></div>
+          <div class="ctrl"><div class="cl"><label>Attack <span class="cc hidden" data-cc="dynAttack"></span></label><span class="val" data-val="dynAttack"></span></div><input type="range" data-param="dynAttack"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <h3>LFO</h3>
+      <div class="two-col">
+        <div class="ctrl inline">
+          <label>Target <span class="cc hidden" data-cc="lfoTarget"></span></label>
+          <select data-param="lfoTarget">
+            <option value="off">Off</option>
+            <option value="pitch">Pitch</option>
+            <option value="filter">Filter</option>
+            <option value="volume">Volume</option>
+            <option value="fm">FM Depth</option>
+            <option value="pan">Pan</option>
+          </select>
+        </div>
+        <div class="ctrl inline">
+          <label>Shape <span class="cc hidden" data-cc="lfoShape"></span></label>
+          <select data-param="lfoShape">
+            <option value="sine">Sine</option>
+            <option value="triangle">Triangle</option>
+            <option value="sawtooth">Saw</option>
+            <option value="square">Square</option>
+          </select>
+        </div>
+      </div>
+      <div class="knob-row three">
+        <div class="ctrl is-knob"><div class="cl"><label>Rate <span class="cc hidden" data-cc="lfoRate"></span></label><span class="val" data-val="lfoRate"></span></div><input type="range" data-param="lfoRate"></div>
+        <div class="ctrl is-knob"><div class="cl"><label>Depth <span class="cc hidden" data-cc="lfoDepth"></span></label><span class="val" data-val="lfoDepth"></span></div><input type="range" data-param="lfoDepth"></div>
+        <div class="ctrl is-knob"><div class="cl"><label>Fade-in <span class="cc hidden" data-cc="lfoFade"></span></label><span class="val" data-val="lfoFade"></span></div><input type="range" data-param="lfoFade" title="Time for the LFO to build up after the first note"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Card 4: Effects -->
+  <section class="card">
+    <h2>
+      <svg class="ic" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>
+      Effects
+      <button class="dice-btn" type="button" data-dice="fx" title="Randomize the settings on this card (Undo takes it back)" aria-label="Randomize"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/></svg></button>
+    </h2>
+
+    <div class="subsec">
+      <h3>Tone &amp; Amp</h3>
+      <div class="knob-row three">
+        <div class="ctrl is-knob"><div class="cl"><label>Bass <span class="cc hidden" data-cc="fxBass"></span></label><span class="val" data-val="fxBass"></span></div><input type="range" data-param="fxBass"></div>
+        <div class="ctrl is-knob"><div class="cl"><label>Treble <span class="cc hidden" data-cc="fxTreble"></span></label><span class="val" data-val="fxTreble"></span></div><input type="range" data-param="fxTreble"></div>
+        <div class="ctrl is-knob"><div class="cl"><label>Drive <span class="cc hidden" data-cc="fxAmp"></span></label><span class="val" data-val="fxAmp"></span></div><input type="range" data-param="fxAmp" title="Vintage amplifier warmth and grit"></div>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <div class="ctrl inline">
+        <h3>Mod FX 1 <span class="cc hidden" data-cc="fxModType"></span></h3>
+        <div class="mini-btns">
+          <button id="rotarySpeedBtn" class="small-btn hidden" title="Toggle Leslie speed between slow and fast">Slow</button>
+          <select data-param="fxModType">
+            <option value="off">Off</option>
+            <option value="chorus">Chorus</option>
+            <option value="phaser">Phaser</option>
+            <option value="flanger">Flanger</option>
+            <option value="rotary">Rotary (Leslie)</option>
+            <option value="tremolo">Tremolo</option>
+            <option value="stremolo">Stereo Tremolo</option>
+            <option value="ringmod">Ring Modulator</option>
+          </select>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="ctrl"><div class="cl"><label>Rate <span class="cc hidden" data-cc="fxModRate"></span></label><span class="val" data-val="fxModRate"></span></div><input type="range" data-param="fxModRate"></div>
+        <div class="ctrl"><div class="cl"><label>Amount <span class="cc hidden" data-cc="fxModAmount"></span></label><span class="val" data-val="fxModAmount"></span></div><input type="range" data-param="fxModAmount"></div>
+      </div>
+      <div class="ctrl inline" style="margin-top:0.7em">
+        <h3>Mod FX 2 <span class="cc hidden" data-cc="fxMod2Type"></span></h3>
+        <div class="mini-btns">
+          <select data-param="fxMod2Type" title="A second modulation effect, placed after the first">
+            <option value="off">Off</option>
+            <option value="chorus">Chorus</option>
+            <option value="phaser">Phaser</option>
+            <option value="flanger">Flanger</option>
+            <option value="rotary">Rotary (Leslie)</option>
+            <option value="tremolo">Tremolo</option>
+            <option value="stremolo">Stereo Tremolo</option>
+            <option value="ringmod">Ring Modulator</option>
+          </select>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="ctrl"><div class="cl"><label>Rate <span class="cc hidden" data-cc="fxMod2Rate"></span></label><span class="val" data-val="fxMod2Rate"></span></div><input type="range" data-param="fxMod2Rate"></div>
+        <div class="ctrl"><div class="cl"><label>Amount <span class="cc hidden" data-cc="fxMod2Amount"></span></label><span class="val" data-val="fxMod2Amount"></span></div><input type="range" data-param="fxMod2Amount"></div>
+      </div>
+    </div>
+
+    <div class="subsec">
+      <h3>Stereo Width</h3>
+      <div class="ctrl"><div class="cl"><label>Stereo Width <span class="cc hidden" data-cc="fxWidth"></span></label><span class="val" data-val="fxWidth"></span></div><input type="range" data-param="fxWidth" title="Mono-compatible stereo widener (Wider-style)"></div>
+    </div>
+
+    <div class="subsec">
+      <h3>Space (Delay &amp; Reverb)</h3>
+      <div class="two-col">
+        <div class="ctrl"><div class="cl"><label>Delay <span class="cc hidden" data-cc="fxDelayMix"></span></label><span class="val" data-val="fxDelayMix"></span></div><input type="range" data-param="fxDelayMix"></div>
+        <div class="ctrl"><div class="cl"><label>Time <span class="cc hidden" data-cc="fxDelayTime"></span></label><span class="val" data-val="fxDelayTime"></span></div><input type="range" data-param="fxDelayTime"></div>
+      </div>
+      <div class="ctrl inline">
+        <label>Reverb <span class="cc hidden" data-cc="fxReverbType"></span></label>
+        <select data-param="fxReverbType">
+          <option value="room">Room</option>
+          <option value="hall">Hall</option>
+          <option value="plate">Plate</option>
+          <option value="cathedral">Cathedral</option>
+        </select>
+      </div>
+      <div class="two-col">
+        <div class="ctrl"><div class="cl"><label>Mix <span class="cc hidden" data-cc="fxReverb"></span></label><span class="val" data-val="fxReverb"></span></div><input type="range" data-param="fxReverb"></div>
+        <div class="ctrl"><div class="cl"><label>Time <span class="cc hidden" data-cc="fxReverbTime"></span></label><span class="val" data-val="fxReverbTime"></span></div><input type="range" data-param="fxReverbTime"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="ver"></div>
+
+<section id="kbdWrap">
+  <div id="kbdBar">
+    <select id="surfaceSel" title="Choose playing surface">
+      <optgroup label="Keyboards">
+        <option value="piano">Piano</option>
+        <option value="ondes">Ondes Martenot</option>
+      </optgroup>
+      <optgroup label="Melody &amp; chords">
+        <option value="bars">Scale Bars</option>
+        <option value="chordion">Chords + Lead</option>
+      </optgroup>
+      <optgroup label="Strings">
+        <option value="fretboard">Fretboard</option>
+      </optgroup>
+    </select>
+    <span id="chordShow" class="chord-show idle" title="The chord being played (from the keys, the computer keyboard or a MIDI keyboard)">–</span>
+    <button id="pianoManualsBtn" type="button" class="hidden" title="Switch between 2 and 3 stacked manuals">2 Manuals</button>
+    <div class="mini-grp" title="Shift octave range">
+      <button id="kbdOctDown" title="Octave down">− Oct</button>
+      <span id="kbdOctVal">C2–C7</span>
+      <button id="kbdOctUp" title="Octave up">+ Oct</button>
+    </div>
+    <div class="mini-grp" title="Zoom: number of visible octaves (in Chords + Lead, the length of the lead strip)">
+      <button id="kbdSpanDown" title="Fewer keys, bars or frets (wider)">−</button>
+      <span id="kbdSpanVal">5 oct</span>
+      <button id="kbdSpanUp" title="More keys, bars or frets (narrower)">+</button>
+    </div>
+    <span id="scaleCtrls" class="hidden" style="display:inline-flex;align-items:center;gap:0.4em;flex-wrap:wrap">
+      <label class="dim">Key <select id="playKeySel" title="Musical key root"></select></label>
+      <label class="dim">Scale <select id="playScaleSel" title="Musical scale"></select></label>
+      <label id="customScaleWrap" class="dim hidden" title="Semitones above the key note, 0 to 11, e.g. 0 2 3 5 7 8 11">Notes <input id="customScaleIn" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" style="width:9.5em"></label>
+      <button id="barsOrientBtn" type="button" title="Switch scale bars between Sideways and Stacked">Bars: Sideways</button>
+      <span id="fretTuningWrap" class="mini-grp hidden">
+        <select id="fretTuningSel" title="Fretboard string tuning">
+          <option value="guitar">Guitar (E-A-D-G-B-E)</option>
+          <option value="ukulele">Ukulele (Re-entrant G-C-E-A)</option>
+          <option value="ukuleleL">Ukulele (Low-G)</option>
+          <option value="violin">Violin (G-D-A-E)</option>
+          <option value="fourths">GeoShred (All 4ths)</option>
+          <option value="custom">Custom Tuning</option>
+        </select>
+        <button id="fretTuneBtn" type="button" title="Customize open string notes (supports re-entrant tunings)">Tune…</button>
+        <label class="dim" title="Fingered: tap frets to play. Strum: fret chords silently, then brush the strings on the side pads. Bow: finger notes with one hand and bow the strip on the side with the other.">Play <select id="fretModeSel"><option value="fingered">Fingered</option><option value="strum">Strum</option><option value="bow">Bow</option></select></label>
+      </span>
+      <label id="slideToggleWrap" class="dim" title="Slide: continuous Theremin pitch ribbon with center lines; Off: distinct note keys"><input id="playSlideChk" type="checkbox"> Slide</label>
+      <label class="dim" title="Relative cross-axis finger movement on Scale Bars">Y-Axis
+        <select id="yAxisSel">
+          <option value="filter">Filter</option>
+          <option value="volume">Volume</option>
+          <option value="bend">Pitch Bend</option>
+          <option value="pan">Pan</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+    </span>
+    <span id="barBpmWrap" class="mini-grp hidden"><label class="dim" title="Arpeggio tempo in BPM">Tempo <input id="barBpmRange" type="range" min="40" max="240" step="1" value="120" style="width:6.5em"> <span id="barBpmVal" style="font-variant-numeric:tabular-nums;min-width:2em">120</span></label><button id="barTapBtn" type="button" class="tap-btn" title="Tap a few times in rhythm to set the tempo">Tap</button></span>
+    <span id="chordCtrlsWrap" class="mini-grp hidden">
+      <label class="dim" title="The sound of the chord pads. Soft pad and Soft strings swell in; with the arpeggiator on they tighten so each note is heard">Chords sound
+        <select id="chordSoundSel">
+          <option value="same">Same as lead</option>
+          <option value="pad">Soft pad</option>
+          <option value="strings">Soft strings</option>
+          <option value="pluck">Pluck</option>
+          <option value="organ">Organ</option>
+          <option value="bright">Bright</option>
+        </select>
+      </label>
+      <button id="leadAutoBtn" type="button" title="Auto: the lead strip shows only the notes of the chord you play, side by side. A finger left on the strip glides to the new chord's note without a new attack">Lead: Scale</button>
+      <button id="chordLayoutBtn" type="button" title="Switch between Chordion split pads and Navichord hexagonal lattice">Pads: Chords</button>
+      <label class="dim" title="Chord pad volume relative to melody (double-click to reset)">Chords
+        <input id="chordVolRange" type="range" min="0" max="100" step="1" value="35" style="width:6.5em">
+        <span id="chordVolVal" style="font-variant-numeric:tabular-nums;min-width:2.6em">35%</span>
+      </label>
+    </span>
+    <button id="leftyBtn" title="Left-handed layout: a mirror image of the surface (pitch rises toward the left and the modules swap sides)">Lefty</button>
+    <button id="kbdTallBtn" title="Expand playing surface to fill the screen">Tall</button>
+    <small id="pcHint" class="dim">Touch keys or use Z–M / Q–I on your keyboard</small>
+  </div>
+  <div id="kbdKeys"></div>
+  <div id="tjBars" class="tj-bars-h hidden"></div>
+  <div id="chordionWrap" class="chordion-wrap hidden">
+    <div id="chordionPads" class="chordion-pads"></div>
+    <div id="chordionLead" class="tj-bars-h chordion-lead"></div>
+    <div id="chordionPedal" class="tj-bars-h chordion-pedal hidden" title="Pedal: bass notes two octaves below the lead strip. Hold one under a chord"></div>
+  </div>
+  <div id="fretWrap" class="fret-wrap hidden"></div>
+  <div id="ondesWrap" class="ondes-wrap hidden">
+    <div id="ondesTouche" class="ondes-touche" title="Touche d'Intensité: press and slide up to swell from silence">
+      <div id="ondesToucheFill" class="touche-fill"></div>
+      <span class="touche-lbl">TOUCHE</span>
+      <span id="ondesToucheVal" class="touche-val">0%</span>
+    </div>
+    <div id="ondesRibbonWrap" class="ondes-ribbon-wrap">
+      <div id="ondesKeysRef" class="ondes-keys-ref"></div>
+      <div id="ondesRibbon" class="tj-bars-h slide-mode ondes-ribbon"></div>
+    </div>
+  </div>
+</section>
+
+<div id="hint" class="hidden"></div>
+<button id="upd" class="hidden">A new version is available. Tap to update.</button>
+
+<!-- Presets Dialog -->
+<dialog id="patchDlg">
+  <h2>Presets</h2>
+  <div class="row">
+    <input id="patchName" placeholder="Preset name">
+    <button id="patchSave">Save</button>
+    <button id="initPatchBtn" title="Start from a clean Init Saw preset">Init</button>
+  </div>
+  <h3>Factory</h3>
+  <div id="factoryList"></div>
+  <h3>Saved on this device</h3>
+  <div id="userList"></div>
+  <hr>
+  <div class="btn-row">
+    <button id="exportPatchBtn">Export preset</button>
+    <button id="exportBankBtn">Export all saved</button>
+    <button id="exportCCBtn">Export CC map</button>
+    <button id="importJsonBtn">Import JSON…</button>
+    <input id="importJsonIn" type="file" accept=".json,application/json" class="hidden">
+  </div>
+  <div class="right"><button data-close>Close</button></div>
+</dialog>
+
+<!-- MIDI Dialog -->
+<dialog id="midiDlg">
+  <h2>MIDI Setup</h2>
+  <p id="midiStatus" class="dim"></p>
+  <div class="row"><span>Input</span><select id="midiInputSel"></select></div>
+  <div class="row">
+    <span>Channel</span>
+    <select id="midiChanSel">
+      <option value="0">All (Omni)</option>
+      <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+      <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+      <option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
+      <option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option>
+    </select>
+  </div>
+  <div class="row">
+    <span>Pitch Bend Range</span>
+    <select id="bendRangeSel">
+      <option value="2">±2 semitones</option>
+      <option value="5">±5 semitones</option>
+      <option value="12">±12 semitones (1 oct)</option>
+    </select>
+  </div>
+  <h3>Learned CC Mappings</h3>
+  <div id="midiMapList"></div>
+  <div class="right"><button id="midiClearMap">Clear all</button> <button data-close>Close</button></div>
+</dialog>
+
+<!-- Single-Wave Extractor Dialog -->
+<dialog id="extractDlg">
+  <h2 id="extTitle">Extract Single-Cycle Waveform</h2>
+  <div class="row"><input id="extFile" type="file" accept="audio/*,.wav,.wave,.mp3,.m4a,.aac,.ogg,.oga,.flac,.aif,.aiff,.caf"></div>
+  <canvas id="extCanvas" width="460" height="90"></canvas>
+  <small class="dim">Extracted single cycle:</small>
+  <canvas id="extCycleCanvas" width="460" height="64"></canvas>
+  <p id="extInfo" class="dim"></p>
+  <div class="right">
+    <button id="extPreview" disabled>Preview (C4)</button>
+    <button id="extUse" disabled>Use Wave</button>
+    <button id="extCancel" data-close>Cancel</button>
+  </div>
+</dialog>
+
+<!-- 10-Bar Harmonic Drawbars Dialog -->
+<dialog id="drawbarDlg">
+  <h2 id="dbTitle">Harmonic Drawbars</h2>
+  <canvas id="dbWaveCanvas" width="460" height="64"></canvas>
+  <div id="dbBars" class="db-bars"></div>
+  <div id="dbPresets" class="btn-row"></div>
+  <small class="dim">Play notes while dragging drawbars to hear changes live. Drop Octave to −1 for 16' sub-bass.</small>
+  <div class="right">
+    <button id="dbPreview">Preview (C4)</button>
+    <button id="dbDone">Done</button>
+  </div>
+</dialog>
+
+<!-- SoundFont & Multi-Sample Dialog -->
+<dialog id="sfDlg">
+  <h2>SoundFont &amp; Samples</h2>
+  <div class="row">
+    <span>Sound Source</span>
+    <select id="sfModeSel">
+      <option value="synth">Synth Oscillators Only</option>
+      <option value="sf2">SoundFont (.sf2 / .sf3)</option>
+      <option value="samples">Audio Samples (.wav / .mp3 / .ogg)</option>
+      <option value="layer">Layer (Synth + SoundFont/Samples)</option>
+    </select>
+  </div>
+  <div class="row">
+    <span>Sample Level</span>
+    <input id="sfMixRange" type="range" min="0" max="150" step="1" value="100" style="flex:1">
+    <span id="sfMixVal" style="min-width:3.2em;text-align:right">100%</span>
+  </div>
+  <hr>
+  <h3>SoundFont Bank (.sf2 / .sf3 — Direct Disk Read)</h3>
+  <div class="btn-row">
+    <button id="sfOpenBtn">Open .sf2 / .sf3…</button>
+    <button id="sfReopenBtn" class="hidden">Reconnect last bank</button>
+    <input id="sfFileIn" type="file" accept=".sf2,.sf3" class="hidden">
+  </div>
+  <p id="sfStatus" class="dim" style="font-size:0.88em;margin:0.3em 0">No SoundFont loaded. Large banks (100+ MB) are read directly from disk without copying into browser storage.</p>
+  <div class="row" id="sfPresetRow">
+    <span>Preset</span>
+    <select id="sfPresetSel" disabled></select>
+  </div>
+  <hr>
+  <h3>Multi-Sample Audio Files</h3>
+  <div class="btn-row">
+    <button id="smpEditBtn" title="Record samples, trim them, set loops and root notes">Sample Editor…</button>
+    <button id="smpOpenBtn">Load Audio Files…</button>
+    <button id="smpClearBtn">Clear All</button>
+    <input id="smpFileIn" type="file" accept="audio/*,.wav,.wave,.mp3,.m4a,.aac,.ogg,.oga,.flac,.aif,.aiff,.caf" multiple class="hidden">
+  </div>
+  <label class="row"><input id="smpBlend" type="checkbox" checked> Blend neighboring samples gradually as the pitch changes</label>
+  <p id="smpStatus" class="dim" style="font-size:0.88em;margin:0.3em 0">Record your own samples in the Sample Editor, or load audio files (.wav, .mp3, .m4a, .ogg). Each sample covers the keys nearest its root note, which is read from the file name (e.g. Piano_C3.wav) or detected from the sound. Samples are kept in this browser.</p>
+  <div class="right"><button data-close>Close</button></div>
+</dialog>
+
+<!-- Sample Editor -->
+<dialog id="sampleDlg" class="wide-dlg">
+  <h2>Sample Editor</h2>
+  <div class="btn-row">
+    <select id="seSel" title="Samples kept in this browser" style="flex:1 1 10em;min-width:8em"></select>
+    <button id="seRec" title="Record from the microphone or audio input (up to one minute)">&#9679; Record</button>
+    <button id="seOpen">Open…</button>
+    <button id="seDel">Delete</button>
+    <input id="seFileIn" type="file" accept="audio/*,.wav,.wave,.mp3,.m4a,.aac,.ogg,.oga,.flac,.aif,.aiff,.caf" multiple class="hidden">
+  </div>
+  <canvas id="seWave"></canvas>
+  <small class="dim">Drag the <b style="color:#22c55e">S</b> and <b style="color:#ef4444">E</b> handles at the top to trim; drag the blue <b style="color:#38bdf8">L</b> handles at the bottom to set the part that repeats while a key is held.</small>
+  <div class="row"><span>Name</span><input id="seName" type="text" maxlength="40" autocomplete="off" style="flex:1"></div>
+  <div class="row"><span>Root note</span><select id="seRoot" title="The note this sample sounds at; other keys are transposed from it"></select><button id="seDetect">Detect</button></div>
+  <div class="row"><span>Start &amp; end</span><button id="seTrim" title="Move the start to where the sound begins and the end to where it dies away">Auto-trim</button></div>
+  <div class="row"><label><input id="seLoop" type="checkbox"> Loop while held</label></div>
+  <div class="row" id="seXfadeRow"><span>Crossfade</span><input id="seXfade" type="range" min="0" max="250" step="5" value="60" style="flex:1" title="Blends the loop end into its start so the repeat is seamless"><span id="seXfadeVal" class="dim" style="min-width:4em;text-align:right">60 ms</span></div>
+  <div class="row"><label><input id="seNorm" type="checkbox" checked> Normalize (even out loudness)</label></div>
+  <div class="row"><span>Noise reduction</span><input id="seDn" type="range" min="0" max="100" step="5" value="0" style="flex:1" title="Removes steady background noise (hiss, hum, fan). Too much makes the sound thin or watery."><span id="seDnVal" class="dim" style="min-width:3em;text-align:right">0%</span></div>
+  <p id="seStatus" class="dim" style="font-size:0.88em;margin:0.3em 0;min-height:1.2em;font-variant-numeric:tabular-nums"></p>
+  <div class="right">
+    <button id="seSave" title="Save the trimmed, normalized sample as a .wav file (the root note goes in the name)">Save .wav</button>
+    <button id="seWave1" title="Pick one cycle of this sample as the Osc 1 wave">Wave &rarr; Osc 1</button>
+    <button id="seWave2" title="Pick one cycle of this sample as the Osc 2 wave">Wave &rarr; Osc 2</button>
+    <button id="sePreview" title="Hold to hear the sample at its root note">Hold to Preview</button>
+    <button data-close>Done</button>
+  </div>
+</dialog>
+
+<!-- Recording & MIDI Playback Dialog -->
+<dialog id="recDlg">
+  <h2>Record &amp; Play MIDI</h2>
+  <div id="recExportSec" class="hidden">
+    <p id="recSummary" class="dim"></p>
+    <audio id="recAudioPreview" controls style="width:100%;margin:0.5em 0"></audio>
+    <div class="btn-row">
+      <button id="dlWavBtn">Download Audio (.wav)</button>
+      <button id="dlMidBtn">Download MIDI (.mid)</button>
+    </div>
+    <hr>
+  </div>
+  <h3>MIDI File Playback (.mid)</h3>
+  <div class="btn-row">
+    <button id="loadMidBtn">Open .mid File…</button>
+    <input id="loadMidIn" type="file" accept=".mid,.midi,audio/midi" class="hidden">
+    <button id="playMidBtn" disabled>▶ Play</button>
+    <button id="stopMidBtn" disabled>■ Stop</button>
+    <label class="dim" style="display:inline-flex;align-items:center;gap:0.25em"><input id="loopMidChk" type="checkbox"> Loop</label>
+  </div>
+  <div class="row" id="midTrackRow">
+    <span>Track</span>
+    <select id="midTrackSel" disabled><option value="-1">All Tracks</option></select>
+  </div>
+  <p id="midPlayStatus" class="dim" style="font-size:0.88em;margin:0.3em 0">Open any Standard MIDI (.mid) file to play it through the current synth preset or SoundFont.</p>
+  <div id="midToolsSec" class="hidden">
+    <h3>Change the file</h3>
+    <div class="row">
+      <span>Transpose (semitones)</span>
+      <button id="mtDown" type="button">−</button>
+      <input id="mtSemis" type="number" min="-24" max="24" step="1" value="0" style="width:4.5em">
+      <button id="mtUp" type="button">+</button>
+      <button id="mtTransBtn" type="button">Apply</button>
+    </div>
+    <div class="row">
+      <span>Key</span>
+      <select id="mtKey"></select>
+      <button id="mtDetect" type="button" title="Estimate the key from the notes">Detect</button>
+    </div>
+    <div class="row">
+      <span>Mode</span><select id="mtFrom"></select>
+      <span style="flex:0">→</span><select id="mtTo"></select>
+      <button id="mtModeBtn" type="button">Apply</button>
+    </div>
+    <div class="row">
+      <span>Speed (% of current)</span>
+      <input id="mtSpeed" type="number" min="25" max="400" step="5" value="100" style="width:5em">
+      <button id="mtSpeedBtn" type="button">Apply</button>
+    </div>
+    <p id="mtStatus" class="dim" style="font-size:0.88em;margin:0.4em 0"></p>
+    <div class="btn-row">
+      <button id="mtReset" type="button">Reset to original</button>
+      <button id="mtSave" type="button">Save as .mid</button>
+    </div>
+    <p class="dim" style="font-size:0.82em;margin:0.2em 0 0">Changes build on each other; Play uses the changed notes. The saved file merges all tracks into one and keeps only notes, sustain, mod wheel and pitch bend.</p>
+  </div>
+  <div class="right"><button data-close>Close</button></div>
+</dialog>
+
+<!-- Fretboard Custom Tuning Dialog -->
+<dialog id="fretTuneDlg">
+  <h2>Custom String Tuning</h2>
+  <div class="row">
+    <span>Number of Strings</span>
+    <select id="fretStrCountSel">
+      <option value="4">4 strings</option>
+      <option value="5">5 strings</option>
+      <option value="6" selected>6 strings</option>
+    </select>
+  </div>
+  <div id="fretTuneRows"></div>
+  <small class="dim">Set any open string to any pitch (including re-entrant tunings like high-G Ukulele or 5-string Banjo).</small>
+  <div class="right"><button data-close>Done</button></div>
+</dialog>
+
+<!-- Display & Engine Settings Dialog -->
+<dialog id="setDlg">
+  <h2>Display &amp; Engine</h2>
+  <div class="row"><span>Text size</span><button id="fsDown">A−</button><span id="fsVal"></span><button id="fsUp">A+</button></div>
+  <div class="row"><span>Theme</span><button data-theme-btn="dark">Dark</button><button data-theme-btn="light">Light</button></div>
+  <div class="row">
+    <span>Polyphony (Voices)</span>
+    <select id="voicesSel">
+      <option value="8">8 voices</option>
+      <option value="16">16 voices</option>
+      <option value="24">24 voices</option>
+      <option value="32">32 voices</option>
+    </select>
+  </div>
+  <div class="row">
+    <span>Audio buffer</span>
+    <select id="bufSel" title="Larger buffers prevent crackling on slower devices but add a little delay. Takes effect after reloading.">
+      <option value="interactive">Fastest response</option>
+      <option value="balanced">Balanced</option>
+      <option value="playback">Smoothest (no crackle)</option>
+    </select>
+  </div>
+  <div class="right"><button data-close>Close</button></div>
+</dialog>
+
+<script src="presets.js"></script>
+<script src="fx.js"></script>
+<script src="soundfont.js"></script>
+<script src="recorder.js"></script>
+<script src="engine.js"></script>
+<script src="midi.js"></script>
+<script src="extractor.js"></script>
+<script src="samples.js"></script>
+<script src="ai.js"></script>
+<script src="play.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
