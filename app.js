@@ -6,7 +6,7 @@
 const SS = (globalThis.SimpleSynth = globalThis.SimpleSynth || {});
 const $ = id => document.getElementById(id);
 
-const VERSION = '2026-12-01b';
+const VERSION = '2026-12-03c';
 const SET_KEY = 'simpleSynth_ui';
 
 const uiSettings = {

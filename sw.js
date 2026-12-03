@@ -1,7 +1,7 @@
 /* Simple Synth — sw.js
  * Copyright (C) 2026 Francisco Ruiz. GNU GPL v3 or later; see LICENSE.
  */
-const CACHE = 'simple-synth-2026-12-01b';
+const CACHE = 'simple-synth-2026-12-03c';
 const ASSETS = [
   './', './index.html', './style.css',
   './presets.js', './fx.js', './soundfont.js', './recorder.js', './engine.js', './midi.js', './extractor.js', './samples.js', './ai.js', './play.js', './app.js',

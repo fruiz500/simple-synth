@@ -634,6 +634,7 @@
   <div class="row" id="seXfadeRow"><span>Crossfade</span><input id="seXfade" type="range" min="0" max="250" step="5" value="60" style="flex:1" title="Blends the loop end into its start so the repeat is seamless"><span id="seXfadeVal" class="dim" style="min-width:4em;text-align:right">60 ms</span></div>
   <div class="row"><label><input id="seNorm" type="checkbox" checked> Normalize (even out loudness)</label></div>
   <div class="row"><span>Noise reduction</span><input id="seDn" type="range" min="0" max="100" step="5" value="0" style="flex:1" title="Removes steady background noise (hiss, hum, fan). Too much makes the sound thin or watery."><span id="seDnVal" class="dim" style="min-width:3em;text-align:right">0%</span></div>
+  <div class="row"><label title="Off: the preview is the plain sample. On: it also goes through the synth's effects (reverb, delay, chorus and so on)"><input id="seFx" type="checkbox"> Preview with the synth's effects</label></div>
   <p id="seStatus" class="dim" style="font-size:0.88em;margin:0.3em 0;min-height:1.2em;font-variant-numeric:tabular-nums"></p>
   <div class="right">
     <button id="seSave" title="Save the trimmed, normalized sample as a .wav file (the root note goes in the name)">Save .wav</button>

@@ -283,23 +283,33 @@ async function startRec() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: { ideal: 2 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (e) { setStatus('Microphone not available: ' + (e.message || e.name)); return false; }
-  if (!SS._recWorklet) {
-    const url = URL.createObjectURL(new Blob([REC_WORKLET], { type: 'application/javascript' }));
-    try { await ctx.audioWorklet.addModule(url); SS._recWorklet = true; } catch (e) { setStatus('Recording is not supported in this browser.'); stream.getTracks().forEach(t => t.stop()); return false; }
-  }
   const srcNode = ctx.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(ctx, 'ss-rec', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' });
   const mute = ctx.createGain(); mute.gain.value = 0;   // keeps the recorder running without sending the mic to the speakers
+  let node, usePort = false;
+  try {
+    // Preferred: an audio worklet. It needs a secure page (https or localhost), so a page opened as a local file falls through.
+    if (!SS._recWorklet) {
+      const url = URL.createObjectURL(new Blob([REC_WORKLET], { type: 'application/javascript' }));
+      await ctx.audioWorklet.addModule(url); SS._recWorklet = true;
+    }
+    node = new AudioWorkletNode(ctx, 'ss-rec', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' });
+    usePort = true;
+  } catch (e) {
+    // Fallback: the older script processor, which works on any page
+    if (!ctx.createScriptProcessor) { setStatus('Recording is not supported in this browser.'); stream.getTracks().forEach(t => t.stop()); return false; }
+    node = ctx.createScriptProcessor(4096, 2, 2);
+  }
   srcNode.connect(node); node.connect(mute); mute.connect(ctx.destination);
   rec = { stream, srcNode, node, mute, chunks: [[], []], frames: 0, peak: 0, rate: ctx.sampleRate, t0: performance.now() };
-  node.port.onmessage = ev => {
-    const d = ev.data;
+  const onData = d => {
     if (!rec) return;
     for (let c = 0; c < 2; c++) rec.chunks[c].push(d[Math.min(c, d.length - 1)]);
     rec.frames += d[0].length;
     for (const v of d[0]) { const a = Math.abs(v); if (a > rec.peak) rec.peak = a; }
     if (rec.frames > rec.rate * 60) stopRec();   // one minute at most
   };
+  if (usePort) node.port.onmessage = ev => onData(ev.data);
+  else node.onaudioprocess = ev => { const ib = ev.inputBuffer; onData([ib.getChannelData(0).slice(0), ib.getChannelData(Math.min(1, ib.numberOfChannels - 1)).slice(0)]); };
   rec.timer = setInterval(() => {
     if (!rec) return;
     const sec = ((performance.now() - rec.t0) / 1000).toFixed(1);
@@ -313,7 +323,7 @@ function stopRec() {
   if (!rec) return null;
   const r = rec; rec = null;
   clearInterval(r.timer);
-  try { r.srcNode.disconnect(); r.node.disconnect(); r.mute.disconnect(); r.node.port.onmessage = null; } catch (e) {}
+  try { r.srcNode.disconnect(); r.node.disconnect(); r.mute.disconnect(); if (r.node.port) r.node.port.onmessage = null; else r.node.onaudioprocess = null; } catch (e) {}
   r.stream.getTracks().forEach(t => t.stop());
   if (r.frames < r.rate * 0.05) { setStatus('Nothing was recorded.'); return null; }
   const chans = r.chunks.map(list => { const out = new Float32Array(r.frames); let o = 0; for (const c of list) { out.set(c, o); o += c.length; } return out; });
@@ -452,7 +462,10 @@ function previewStart() {
   s.buffer = r.buffer;
   if (r.loop) { s.loop = true; s.loopStart = r.loopStart; s.loopEnd = r.loopEnd; }
   const g = ctx.createGain(); g.gain.value = 0.8;
-  s.connect(g); g.connect(SS.FX.getInputNode());
+  s.connect(g);
+  // Dry by default: straight to the limiter, so the synth's filter, effects and compressor don't color the sample
+  const fxOn = $('seFx') && $('seFx').checked;
+  g.connect((!fxOn && SS.FX.getMasterNode && SS.FX.getMasterNode()) || SS.FX.getInputNode());
   s.start();
   previewSrc = { s, g };
 }
